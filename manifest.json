@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Shelf Control",
+  "short_name": "Shelf Control",
+  "description": "Dein digitales Lagersystem mit Haltbarkeit und Einkaufsliste.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8f5ef",
+  "theme_color": "#4b1d2f",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
