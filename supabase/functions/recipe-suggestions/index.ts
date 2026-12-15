@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return response({ ok: false, error: "Method not allowed" }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
       "Antworte ausschließlich als JSON mit dem Objekt {recipes:[...]}.",
       "Heute: " + new Date().toISOString().slice(0, 10),
       "Lagerbestand: " + JSON.stringify(items),
-    ].join("\\n");
+    ].join("\n");
 
     const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
