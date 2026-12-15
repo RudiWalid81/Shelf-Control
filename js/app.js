@@ -81,6 +81,88 @@ function renderLocationFilters() {
     });
 }
 
+let suggestedStorageLocation = "";
+
+function clearStorageTip() {
+    suggestedStorageLocation = "";
+    const panel = document.getElementById("aiStorageTip");
+    if (panel) panel.hidden = true;
+}
+
+async function getStorageTip() {
+    const name = document.getElementById("name").value.trim();
+    const category = document.getElementById("category").value;
+    const button = document.getElementById("aiStorageTipButton");
+    const panel = document.getElementById("aiStorageTip");
+    const title = document.getElementById("aiTipTitle");
+    const reason = document.getElementById("aiTipReason");
+    const extra = document.getElementById("aiTipExtra");
+    const apply = document.getElementById("aiTipApply");
+
+    if (!name) {
+        showToast("Bitte zuerst einen Produktnamen eingeben.");
+        document.getElementById("name").focus();
+        return;
+    }
+    if (!cloudEnabled || !db || !currentUser) {
+        showToast("Die KI-Einräumhilfe benötigt ein angemeldetes Konto.");
+        return;
+    }
+    if (!storageTableReady || storageLocations.length === 0) {
+        panel.hidden = false;
+        title.textContent = "Noch keine Lagerorte vorhanden";
+        reason.textContent = "Lege zuerst über das Konto-Menü deine Lagerorte an. Die KI empfiehlt nur Orte, die du selbst eingerichtet hast.";
+        extra.textContent = "";
+        apply.hidden = true;
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "KI sucht einen passenden Ort ...";
+    panel.hidden = false;
+    title.textContent = "Einräumtipps werden erstellt ...";
+    reason.textContent = "Gemini vergleicht das Lebensmittel mit deinen Lagerorten.";
+    extra.textContent = "";
+    apply.hidden = true;
+    suggestedStorageLocation = "";
+
+    try {
+        const { data, error } = await db.functions.invoke("storage-tip", {
+            body: { productName: name, category }
+        });
+        if (error) throw error;
+        if (!data || !data.ok) throw new Error(data?.error || "Keine Empfehlung erhalten.");
+
+        suggestedStorageLocation = data.locationName || "";
+        title.textContent = suggestedStorageLocation
+            ? "Vorschlag: " + suggestedStorageLocation
+            : "Kein eindeutiger Lagerort gefunden";
+        reason.textContent = data.reason || "Prüfe die Lagerhinweise auf der Verpackung.";
+        extra.textContent = data.tip || "";
+        apply.hidden = !suggestedStorageLocation;
+    } catch (error) {
+        console.error("KI-Einräumhilfe:", error);
+        title.textContent = "KI-Tipp gerade nicht verfügbar";
+        reason.textContent = "Bitte versuche es später erneut. Deine bisherigen Artikeldaten bleiben unverändert.";
+        extra.textContent = "";
+        apply.hidden = true;
+        showToast("Einräumtipps konnten nicht geladen werden.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "KI-Einräumtipp anzeigen";
+    }
+}
+
+function applyStorageTip() {
+    if (!suggestedStorageLocation || !storageLocations.some(location => location.name === suggestedStorageLocation)) {
+        showToast("Der vorgeschlagene Lagerort ist nicht mehr vorhanden.");
+        clearStorageTip();
+        return;
+    }
+    document.getElementById("place").value = suggestedStorageLocation;
+    showToast("Lagerort übernommen");
+}
+
 function renderPlaceOptions(selected = "") {
     const select = document.getElementById("place");
     if (!select) return;
@@ -665,6 +747,9 @@ function closeMHDScanner() {
     document.getElementById("mhdModal").style.display = "none";
 }
 
+document.getElementById("name").addEventListener("input", clearStorageTip);
+document.getElementById("category").addEventListener("change", clearStorageTip);
+
 document.getElementById("itemForm").addEventListener("submit", async function(event) {
     event.preventDefault();
     const barcode = document.getElementById("barcode").value.trim();
@@ -699,6 +784,7 @@ document.getElementById("itemForm").addEventListener("submit", async function(ev
     this.reset();
     document.getElementById("amount").value = 1;
     renderPlaceOptions();
+    clearStorageTip();
     setStatus("Scanne ein Produkt – Name & Kategorie werden automatisch ausgefüllt.");
     showToast("Artikel gespeichert");
 });
