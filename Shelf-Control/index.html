@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4b1d2f">
+    <title>Shelf Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Figtree:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-1.8A1 1 0 0 1 9.5 4.8h5a1 1 0 0 1 .8.4L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+        <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 14h2.5v2.5H14zM18 14h2M14 19h2.5M19 17.5V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l.8 11.2A1.5 1.5 0 0 0 9.3 19.6h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4.5h10V9M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+        <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+</svg>
+
+<section class="auth" id="authScreen" hidden>
+    <div class="auth-inner">
+        <div class="auth-brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5a7.5 7.5 0 0 1 15 0z"/><path d="M2.5 19h19"/><circle cx="12" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div class="logo">Shelf Control</div>
+            <p class="auth-tagline">Dein Lager und seine Haltbarkeit, auf jedem Gerät.</p>
+        </div>
+
+        <div class="auth-card">
+            <div class="auth-tabs" id="authTabs" role="tablist">
+                <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true" onclick="setAuthMode('login')">Anmelden</button>
+                <button type="button" class="auth-tab" id="tabSignup" role="tab" aria-selected="false" onclick="setAuthMode('signup')">Registrieren</button>
+            </div>
+
+            <form id="authForm" novalidate>
+                <h2 id="authTitle">Willkommen zurück</h2>
+                <p class="auth-lead" id="authLead">Melde dich an, um dein Lager zu öffnen.</p>
+
+                <div class="field" id="emailField">
+                    <label for="authEmail">E-Mail-Adresse</label>
+                    <input id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="name@beispiel.de" required>
+                </div>
+
+                <div class="field" id="passwordField">
+                    <label for="authPassword" id="authPasswordLabel">Passwort</label>
+                    <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+                    <div class="helper-text" id="authPasswordHint" hidden>Mindestens 8 Zeichen.</div>
+                </div>
+
+                <div class="auth-message" id="authMessage" role="alert" hidden></div>
+
+                <button class="add-button" type="submit" id="authSubmit">Anmelden</button>
+
+                <div class="auth-links">
+                    <button type="button" class="link-button" id="authForgot" onclick="setAuthMode('forgot')">Passwort vergessen?</button>
+                    <button type="button" class="link-button" id="authBack" onclick="setAuthMode('login')" hidden>Zurück zur Anmeldung</button>
+                </div>
+            </form>
+        </div>
+
+        <p class="auth-legal"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
+    </div>
+</section>
+
+<div id="appShell" hidden>
+
+<header class="masthead">
+    <div class="masthead-inner">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5a7.5 7.5 0 0 1 15 0z"/><path d="M2.5 19h19"/><circle cx="12" cy="6.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <div>
+                <div class="logo">Shelf Control</div>
+                <div class="subtitle">Dein digitales Lagersystem</div>
+            </div>
+        </div>
+
+        <div class="masthead-right">
+            <p class="page-count"><span id="headerCount">0</span> Artikel im Lager</p>
+
+            <details class="account" id="accountMenu" hidden>
+                <summary aria-label="Konto-Menü">
+                    <span class="avatar" id="accountInitial" aria-hidden="true">?</span>
+                    <span class="account-email" id="accountEmail"></span>
+                </summary>
+                <div class="account-panel">
+                    <p class="account-line">Angemeldet als<br><strong id="accountEmailFull"></strong></p>
+                    <button type="button" class="account-action" onclick="signOut()">Abmelden</button>
+                    <button type="button" class="account-action danger" onclick="deleteAccount()">Konto und Daten löschen</button>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <div class="masthead-inner summary">
+        <nav class="filters" id="filterPills" aria-label="Bestand filtern">
+            <button type="button" class="pill tab active" data-filter="all" aria-pressed="true" onclick="setFilter('all')">
+                <span class="number" id="total">0</span>
+                <span class="tab-label">Gesamt</span>
+            </button>
+            <button type="button" class="pill tab" data-filter="ok" aria-pressed="false" onclick="setFilter('ok')">
+                <span class="number" id="ok">0</span>
+                <span class="tab-label">Haltbar</span>
+            </button>
+            <button type="button" class="pill tab" data-filter="soon" aria-pressed="false" onclick="setFilter('soon')" title="Läuft innerhalb von 30 Tagen ab">
+                <span class="number" id="soon">0</span>
+                <span class="tab-label">Bald abgelaufen</span>
+            </button>
+            <button type="button" class="pill tab" data-filter="expired" aria-pressed="false" onclick="setFilter('expired')">
+                <span class="number" id="expired">0</span>
+                <span class="tab-label">Abgelaufen</span>
+            </button>
+        </nav>
+
+        <div class="meter" aria-hidden="true">
+            <span class="meter-seg meter-ok" id="barOk"></span>
+            <span class="meter-seg meter-soon" id="barSoon"></span>
+            <span class="meter-seg meter-bad" id="barExpired"></span>
+        </div>
+    </div>
+</header>
+
+<main class="workspace">
+    <div class="layout">
+
+        <section class="card form-card" aria-labelledby="formTitle">
+            <div class="card-head">
+                <h2 id="formTitle">Artikel hinzufügen</h2>
+            </div>
+
+            <form id="itemForm">
+                <fieldset>
+                    <legend>Produkt</legend>
+
+                    <div class="field">
+                        <label for="name">Name</label>
+                        <input id="name" type="text" maxlength="200" placeholder="z. B. Pizza Salami" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="barcode">Produkt-Barcode (EAN)</label>
+                        <div class="barcode-row">
+                            <input id="barcode" type="text" inputmode="numeric" placeholder="z. B. 4019641035872">
+                            <button type="button" class="lookup-button" onclick="lookupBarcode()">Suchen</button>
+                        </div>
+                        <button type="button" class="scan-button" onclick="openScanner()">
+                            <svg class="icon"><use href="#i-camera"/></svg>
+                            Barcode mit Kamera scannen
+                        </button>
+                        <div class="helper-text" id="productStatus">Produktdaten werden nach dem Scannen gesucht.</div>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Lagerung</legend>
+
+                    <div class="field-grid">
+                        <div class="field">
+                            <label for="category">Kategorie</label>
+                            <select id="category">
+                                <option>Pizza</option>
+                                <option>Fleisch</option>
+                                <option>Gemüse</option>
+                                <option>Obst</option>
+                                <option>Fertiggericht</option>
+                                <option>Sonstiges</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="amount">Anzahl</label>
+                            <input id="amount" type="number" min="1" value="1" required>
+                        </div>
+                        <div class="field">
+                            <label for="place">Fach / Ort</label>
+                            <input id="place" type="text" placeholder="z. B. Schublade 2">
+                        </div>
+                        <div class="field">
+                            <label for="date">Haltbar bis</label>
+                            <input id="date" type="date" required>
+                        </div>
+                    </div>
+
+                    <details class="photo-options">
+                        <summary>
+                            <svg class="icon"><use href="#i-text"/></svg>
+                            MHD automatisch per Foto erkennen
+                        </summary>
+                        <div class="photo-options-content">
+                            <button type="button" class="mhd-button" onclick="openMHDScanner()">
+                                <svg class="icon"><use href="#i-camera"/></svg>
+                                MHD separat fotografieren
+                            </button>
+                            <div class="helper-text" id="mhdStatus">Das erkannte Datum bitte vor dem Speichern kontrollieren.</div>
+                        </div>
+                    </details>
+                </fieldset>
+
+                <button class="add-button" type="submit">Artikel speichern</button>
+            </form>
+        </section>
+
+        <section class="card inventory" aria-labelledby="listTitle">
+            <div class="card-head toolbar">
+                <h2 id="listTitle">Mein Lager</h2>
+                <div class="search-wrap">
+                    <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input class="search" id="search" type="search" placeholder="Name, Kategorie, Ort oder EAN suchen" aria-label="Artikel suchen">
+                </div>
+            </div>
+
+            <div id="items" role="list"></div>
+        </section>
+
+    </div>
+
+    <p class="footnote" id="storageNote">Alle Daten werden lokal in diesem Browser gespeichert.</p>
+    <p class="footnote footnote-links"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
+</main>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrHeading">
+    <div class="modal-box">
+        <h2 id="qrHeading">QR-Code</h2>
+        <p id="qrTitle"></p>
+        <div id="qrcode"></div>
+        <div class="modal-actions">
+            <button class="print-button" onclick="window.print()">
+                <svg class="icon"><use href="#i-print"/></svg>
+                QR-Code drucken
+            </button>
+            <button class="close-button" onclick="closeQR()">Schließen</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="scannerModal" role="dialog" aria-modal="true" aria-labelledby="scanHeading">
+    <div class="modal-box scanner-box">
+        <h2 id="scanHeading">Produkt scannen</h2>
+        <p>Richte die Kamera auf den Barcode der Produktverpackung.</p>
+        <div class="video-frame">
+            <video id="scannerVideo" muted playsinline></video>
+            <div class="viewfinder viewfinder-barcode" aria-hidden="true"><span class="scan-line"></span></div>
+        </div>
+        <div id="scanStatus">Kamera wird vorbereitet ...</div>
+        <div class="modal-actions">
+            <button class="close-button" onclick="closeScanner()">Scanner schließen</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="mhdModal" role="dialog" aria-modal="true" aria-labelledby="mhdHeading">
+    <div class="modal-box scanner-box">
+        <h2 id="mhdHeading">MHD fotografieren</h2>
+        <p>Halte den aufgedruckten Datumsstempel möglichst scharf und gut beleuchtet ins Bild.</p>
+        <div class="video-frame">
+            <video id="mhdVideo" muted playsinline></video>
+            <div class="viewfinder viewfinder-text" aria-hidden="true"></div>
+        </div>
+        <canvas id="mhdCanvas"></canvas>
+        <div class="ocr-status" id="mhdScanStatus">Kamera wird vorbereitet ...</div>
+        <div class="modal-actions">
+            <button type="button" class="add-button" onclick="captureMHDPhoto()">Foto aufnehmen und Datum erkennen</button>
+            <button type="button" class="close-button" onclick="closeMHDScanner()">Abbrechen</button>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
