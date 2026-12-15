@@ -1,5 +1,5 @@
-const CACHE_NAME = "shelf-control-v1";
-const APP_SHELL = ["./","./index.html","./manifest.json","./css/style.css","./js/config.js","./js/app.js","./js/shopping.js","./icons/icon.svg"];
+const CACHE_NAME = "shelf-control-v2";
+const APP_SHELL = ["./","./index.html","./manifest.json","./css/style.css","./js/config.js","./js/app.js","./js/shopping.js","./js/recipes.js","./icons/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
