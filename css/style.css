@@ -1399,3 +1399,210 @@ button {
  .masthead-right { gap:8px; }
  .install-app-button { padding:0 9px; font-size:12px; }
 }
+
+
+/* --------------------------------------------------------------------------
+   Layout correction + integrated shopping list
+   -------------------------------------------------------------------------- */
+/* The article form must remain in normal document flow: sticky positioning
+   made it float over the full-width shopping card while scrolling. */
+.form-card { position: static !important; top: auto !important; }
+.layout { align-items: start; }
+.shopping-card {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    border-top: 3px solid var(--brass);
+}
+.shopping-card .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 21px 24px 17px;
+    border-bottom: 1px solid var(--line);
+}
+.shopping-card .card-head h2 {
+    color: var(--wine);
+    font-family: var(--serif);
+    font-size: 25px;
+    font-weight: 500;
+}
+.shopping-count {
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.shopping-add-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px auto;
+    gap: 10px;
+    padding: 18px 24px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+}
+.shopping-add-form input,
+.threshold-form input,
+.threshold-form select {
+    min-width: 0;
+    width: 100%;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--ink);
+}
+.shopping-add-form input:focus,
+.threshold-form input:focus,
+.threshold-form select:focus {
+    border-color: var(--brass);
+    outline: 2px solid var(--brass-soft);
+}
+.shopping-add-form button,
+.threshold-form button {
+    min-height: 43px;
+    padding: 0 17px;
+    border: 1px solid var(--wine);
+    border-radius: var(--radius-control);
+    background: var(--wine);
+    color: #fff;
+    font-weight: 600;
+    transition: background .15s ease, transform .15s ease;
+}
+.shopping-add-form button:hover,
+.threshold-form button:hover { background: var(--wine-2); }
+.shopping-add-form button:active,
+.threshold-form button:active { transform: translateY(1px); }
+.shopping-list { padding: 4px 24px; }
+.shopping-row {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+.shopping-row:last-child { border-bottom: 0; }
+.shopping-row input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    accent-color: var(--wine);
+}
+.shopping-row-main { flex: 1; min-width: 0; }
+.shopping-row-name {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.shopping-row-meta {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.shopping-row.is-checked .shopping-row-name {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+.shopping-row-amount {
+    color: var(--ink-2);
+    font-size: 13px;
+    white-space: nowrap;
+}
+.shopping-row-delete {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--bad);
+    font-size: 19px;
+}
+.shopping-row-delete:hover { background: var(--bad-bg); }
+.shopping-empty {
+    padding: 24px 8px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+}
+.threshold-panel {
+    margin: 0 24px 24px;
+    padding: 19px 20px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--brass);
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+}
+.threshold-panel h3 {
+    margin: 0 0 5px;
+    color: var(--wine);
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+}
+.threshold-panel > p {
+    margin: 0 0 15px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.threshold-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 105px auto;
+    gap: 9px;
+}
+.threshold-list { margin-top: 13px; }
+.threshold-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 13px;
+}
+.threshold-row button {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--bad);
+    font-size: 12px;
+}
+.threshold-row button:hover { background: var(--bad-bg); }
+.install-app-button {
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--brass-light);
+    border-radius: var(--radius-control);
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+.install-app-button:hover { background: rgba(255,255,255,.16); }
+
+@media (max-width: 720px) {
+    .shopping-card { grid-column: 1 / -1; }
+    .shopping-card .card-head { padding: 18px 16px 14px; }
+    .shopping-card .card-head h2 { font-size: 22px; }
+    .shopping-add-form {
+        grid-template-columns: minmax(0, 1fr) 78px;
+        padding: 15px 16px;
+    }
+    .shopping-add-form button { grid-column: 1 / -1; }
+    .shopping-list { padding: 2px 16px; }
+    .threshold-panel { margin: 0 16px 16px; padding: 15px; }
+    .threshold-form { grid-template-columns: minmax(0, 1fr) 82px; }
+    .threshold-form button { grid-column: 1 / -1; }
+    .masthead-right { gap: 8px; }
+    .install-app-button { padding: 0 9px; font-size: 12px; }
+}
+@media (max-width: 420px) {
+    .shopping-count { font-size: 11px; }
+    .threshold-row { align-items: flex-start; }
+}
