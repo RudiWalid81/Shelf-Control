@@ -197,6 +197,31 @@ button { cursor: pointer; }
     outline-offset: -3px;
 }
 
+.location-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px 0 12px;
+    border-top: 1px solid rgba(217, 179, 106, 0.18);
+}
+
+.location-filter {
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid rgba(217, 179, 106, 0.42);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-wine-muted);
+    font-size: 12.5px;
+}
+
+.location-filter:hover,
+.location-filter.active {
+    border-color: var(--brass-light);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
 .meter {
     display: flex;
     height: 5px;
@@ -955,6 +980,30 @@ button {
 }
 
 .scanner-box { max-width: 480px; }
+.storage-modal-box { max-width: 520px; }
+.storage-modal-box form { padding: 18px 0 10px; }
+.storage-modal-box .add-button { margin-top: 0; }
+.storage-location-list { border-top: 1px solid var(--line); }
+.storage-location-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+.storage-location-row > span { min-width: 0; overflow-wrap: anywhere; }
+.storage-location-actions { display: flex; gap: 5px; }
+.storage-location-actions button {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+    background: var(--surface);
+    border-color: var(--line-strong);
+}
+.storage-location-actions .location-delete { color: var(--bad); }
+.storage-location-actions button:hover { background: var(--brass-soft); }
 
 .modal-box h2 {
     font-family: var(--serif);
@@ -1090,6 +1139,8 @@ button {
     #authForm { padding: 22px 20px 22px; }
 
     .filters { gap: 0; }
+    .location-filters { padding: 9px 0 11px; }
+    .location-filter { font-size: 12px; }
 
     .tab {
         flex: 1 1 0;
