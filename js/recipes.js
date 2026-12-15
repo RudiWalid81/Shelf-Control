@@ -43,8 +43,8 @@
   }
   async function generate(){
     const button=el("recipeGenerate"), status=el("recipeStatus");
-    if(!window.cloudEnabled && typeof db==="undefined"){status.textContent="Bitte melde dich mit deinem Shelf-Control-Konto an.";return;}
-    if(!window.supabase && typeof db==="undefined"){status.textContent="Supabase ist gerade nicht verfügbar.";return;}
+    if(typeof cloudEnabled==="undefined" || !cloudEnabled || !db || !currentUser){status.textContent="Bitte melde dich mit deinem Shelf-Control-Konto an.";return;}
+    if(typeof db==="undefined" || !db){status.textContent="Supabase ist gerade nicht verfügbar.";return;}
     if(!Array.isArray(window.items) && typeof items==="undefined"){status.textContent="Dein Lager konnte nicht gelesen werden.";return;}
     const inventory=(typeof items!=="undefined"?items:[]).map(x=>({name:x.name,category:x.category,amount:x.amount,bestBefore:x.date}));
     if(!inventory.length){status.textContent="Dein Lager ist noch leer. Füge zuerst Lebensmittel hinzu.";return;}
