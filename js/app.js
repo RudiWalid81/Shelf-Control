@@ -1,6 +1,7 @@
 let items = [];
 let productDatabase = {};
 let storageLocations = [];
+let storageTableReady = true;
 let currentFilter = "all";
 let currentPlaceFilter = "all";
 let codeReader = null;
@@ -97,6 +98,9 @@ function openStorageManager() {
     renderStorageLocations();
     document.getElementById("storageModal").style.display = "flex";
     document.getElementById("accountMenu").open = false;
+    if (cloudEnabled && !storageTableReady) {
+        showToast("Bitte zuerst die SQL-Datei storage_locations.sql in Supabase ausführen.");
+    }
 }
 
 function closeStorageManager() {
@@ -151,6 +155,7 @@ async function addStorageLocation(event) {
     const location = { id: crypto.randomUUID(), name };
     if (!await persistStorageLocation("insert", location)) return;
     storageLocations.push(location);
+    if (!cloudEnabled) save();
     storageLocations.sort((a, b) => a.name.localeCompare(b.name, "de"));
     input.value = "";
     renderStorageLocations();
@@ -811,17 +816,23 @@ async function loadCloudData() {
     ]);
     if (itemsResult.error) throw itemsResult.error;
     if (productsResult.error) throw productsResult.error;
-    if (locationsResult.error) throw locationsResult.error;
+
+    storageTableReady = !locationsResult.error;
+    if (locationsResult.error && !/storage_locations|does not exist|schema cache|42P01|PGRST205/i.test(
+        String(locationsResult.error.message || "") + " " + String(locationsResult.error.code || "")
+    )) throw locationsResult.error;
 
     if (!currentUser || currentUser.id !== userId) return;
     items = itemsResult.data.map(fromRow);
-    storageLocations = locationsResult.data.map(row => ({ id: row.id, name: row.name }));
+    storageLocations = storageTableReady
+        ? locationsResult.data.map(row => ({ id: row.id, name: row.name }))
+        : [];
 
     // Bisherige Freitext-Orte automatisch in die neue Ortsliste übernehmen.
     const knownPlaces = new Set(storageLocations.map(location => location.name));
     const missingPlaces = [...new Set(items.map(item => (item.place || "").trim()).filter(Boolean))]
         .filter(name => !knownPlaces.has(name));
-    if (missingPlaces.length) {
+    if (storageTableReady && missingPlaces.length) {
         const rows = missingPlaces.map(name => ({ user_id: userId, name }));
         const { error: insertError } = await db.from("storage_locations").upsert(rows, { onConflict: "user_id,name", ignoreDuplicates: true });
         if (insertError) throw insertError;
@@ -861,6 +872,10 @@ async function persistItem(op, item) {
 
 async function persistStorageLocation(op, location) {
     if (!cloudEnabled) { save(); return true; }
+    if (!storageTableReady) {
+        showToast("Bitte zuerst die SQL-Datei storage_locations.sql in Supabase ausführen.");
+        return false;
+    }
     if (!db || !currentUser) {
         showToast("Nicht angemeldet – bitte erneut anmelden.");
         return false;
