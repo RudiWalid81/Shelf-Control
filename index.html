@@ -191,21 +191,35 @@
                             <select id="place">
                                 <option value="">Kein Lagerort</option>
                             </select>
-                            <div class="helper-text">Die Lagerorte kannst du über dein Konto-Menü selbst festlegen.</div>
-                            <button type="button" class="ai-tip-button" id="aiStorageTipButton" onclick="getStorageTip()">KI-Einräumtipp anzeigen</button>
-                            <div class="ai-tip" id="aiStorageTip" hidden aria-live="polite">
-                                <strong id="aiTipTitle"></strong>
-                                <p id="aiTipReason"></p>
-                                <p class="ai-tip-extra" id="aiTipExtra"></p>
-                                <button type="button" class="ai-tip-apply" id="aiTipApply" onclick="applyStorageTip()" hidden>Vorschlag übernehmen</button>
-                            </div>
-                            <div class="helper-text ai-privacy-note">Für den Tipp werden Produktname, Kategorie und deine Lagerortnamen an Google Gemini übermittelt.</div>
+                            <div class="helper-text">Wähle einen deiner persönlichen Lagerorte aus.</div>
                         </div>
                         <div class="field">
                             <label for="date">Haltbar bis</label>
                             <input id="date" type="date" required>
                         </div>
                     </div>
+
+                    <section class="ai-assistant" aria-labelledby="aiAssistantTitle">
+                        <div class="ai-assistant-heading">
+                            <span class="ai-assistant-icon" aria-hidden="true">✦</span>
+                            <div>
+                                <h3 id="aiAssistantTitle">Einräumhilfe</h3>
+                                <p>Finde den passenden Platz für dein Lebensmittel.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="ai-tip-button" id="aiStorageTipButton" onclick="getStorageTip()">
+                            <span class="ai-button-icon" aria-hidden="true">✦</span>
+                            Einräumtipp erstellen
+                        </button>
+                        <div class="ai-tip" id="aiStorageTip" hidden aria-live="polite" aria-atomic="true">
+                            <div class="ai-tip-label">DEIN EINRÄUMTIPP</div>
+                            <strong id="aiTipTitle"></strong>
+                            <p id="aiTipReason"></p>
+                            <p class="ai-tip-extra" id="aiTipExtra"></p>
+                            <button type="button" class="ai-tip-apply" id="aiTipApply" onclick="applyStorageTip()" hidden>Vorschlag übernehmen</button>
+                        </div>
+                        <p class="ai-privacy-note">Für den Tipp werden Produktname, Kategorie und deine Lagerortnamen an Google Gemini übermittelt.</p>
+                    </section>
 
                     <details class="photo-options">
                         <summary>
