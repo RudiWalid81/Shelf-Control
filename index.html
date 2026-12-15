@@ -192,6 +192,14 @@
                                 <option value="">Kein Lagerort</option>
                             </select>
                             <div class="helper-text">Die Lagerorte kannst du über dein Konto-Menü selbst festlegen.</div>
+                            <button type="button" class="ai-tip-button" id="aiStorageTipButton" onclick="getStorageTip()">KI-Einräumtipp anzeigen</button>
+                            <div class="ai-tip" id="aiStorageTip" hidden aria-live="polite">
+                                <strong id="aiTipTitle"></strong>
+                                <p id="aiTipReason"></p>
+                                <p class="ai-tip-extra" id="aiTipExtra"></p>
+                                <button type="button" class="ai-tip-apply" id="aiTipApply" onclick="applyStorageTip()" hidden>Vorschlag übernehmen</button>
+                            </div>
+                            <div class="helper-text ai-privacy-note">Für den Tipp werden Produktname, Kategorie und deine Lagerortnamen an Google Gemini übermittelt.</div>
                         </div>
                         <div class="field">
                             <label for="date">Haltbar bis</label>
