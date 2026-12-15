@@ -261,7 +261,10 @@ window.addEventListener("appinstalled", () => {
 });
 shelfBuildUI();
 shelfSetupInstall();
-if (!cloudEnabled) shelfLoadLocal();
+if (!cloudEnabled) {
+    shelfLoadLocal();
+    shelfSyncAutomation();
+}
 shelfRender();
 if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service Worker:", error)));
