@@ -1606,3 +1606,27 @@ button {
     .shopping-count { font-size: 11px; }
     .threshold-row { align-items: flex-start; }
 }
+
+
+/* KI-Rezeptgenerator */
+.recipe-card { grid-column: 1 / -1; overflow: hidden; border-top: 3px solid var(--brass); }
+.recipe-intro { margin: 0 24px 16px; max-width: 760px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.recipe-kicker { color: var(--brass); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.recipe-generate, .recipe-add-missing { min-height: 42px; margin: 0 24px 16px; padding: 0 17px; border: 0; border-radius: var(--radius-control); background: var(--wine); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.recipe-generate:disabled { opacity: .6; cursor: wait; }
+.recipe-status { margin: 0 24px 14px; color: var(--muted); font-size: 13px; }
+.recipe-results { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 14px; padding: 0 24px 24px; }
+.recipe-result { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface-2); }
+.recipe-result h3 { margin: 0 0 7px; color: var(--wine); font: 500 21px/1.2 var(--serif); }
+.recipe-description { margin: 0 0 10px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.recipe-meta { margin: 5px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.recipe-subtitle { display: block; margin: 13px 0 5px; color: var(--ink); font-size: 13px; }
+.recipe-result ol { margin: 5px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 13px; line-height: 1.55; }
+.recipe-result li { margin: 4px 0; }
+.recipe-add-missing { min-height: 34px; margin: 8px 0 0; padding: 0 11px; font-size: 12px; }
+@media (max-width: 720px) {
+ .recipe-card { grid-column: 1 / -1; }
+ .recipe-intro, .recipe-status { margin-left: 16px; margin-right: 16px; }
+ .recipe-generate { margin-left: 16px; margin-right: 16px; width: calc(100% - 32px); }
+ .recipe-results { padding: 0 16px 16px; grid-template-columns: 1fr; }
+}
