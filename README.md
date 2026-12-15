@@ -40,3 +40,25 @@ speichert nur im Browser.
 - `index.html`, `css/style.css`, `js/app.js` – die App
 - `js/config.js` – Supabase-Verbindung
 - `supabase/schema.sql` – Tabellen, Zugriffsregeln, Funktion zum Löschen des Kontos
+
+
+## Einkaufsliste und Mindestbestände
+
+Für die Cloud-Einkaufsliste einmalig im Supabase SQL Editor die Datei
+`supabase/shopping_list.sql` vollständig ausführen. Sie erstellt die Tabellen
+`shopping_list` und `stock_thresholds` mit Row Level Security, sodass jeder
+angemeldete Nutzer nur seine eigenen Einträge sehen und ändern kann.
+
+Die App fasst Lagerartikel mit gleichem Produktnamen und gleicher Kategorie
+zusammen. Wird der eingestellte Mindestbestand unterschritten, wird die fehlende
+Menge automatisch auf die Einkaufsliste gesetzt. Sobald wieder genügend Bestand
+vorhanden ist, entfernt Shelf Control den automatisch erzeugten Eintrag. Manuelle
+Einträge bleiben davon unberührt.
+
+## Als App installieren (PWA)
+
+Shelf Control kann über HTTPS als Progressive Web App installiert werden.
+Auf Android Chrome das Browser-Menü öffnen und **App installieren** oder
+**Zum Startbildschirm hinzufügen** wählen. Auf iOS Safari **Teilen → Zum
+Home-Bildschirm** verwenden. Die PWA-Dateien sind `manifest.json`, `sw.js`
+und `icons/icon.svg`.
