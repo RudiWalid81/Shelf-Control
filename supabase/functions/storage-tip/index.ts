@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ ok: false, error: "Method not allowed" }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
-  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) return jsonResponse({ ok: false, error: "Bitte melde dich erneut an." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       "Lebensmittel: " + productName,
       "Kategorie in Shelf Control: " + category,
       "Erlaubte Lagerorte: " + JSON.stringify(names),
-    ].join("\\n");
+    ].join("\n");
 
     const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
