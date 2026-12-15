@@ -1,6 +1,8 @@
 let items = [];
 let productDatabase = {};
+let storageLocations = [];
 let currentFilter = "all";
+let currentPlaceFilter = "all";
 let codeReader = null;
 let scannerControls = null;
 let mhdStream = null;
@@ -21,6 +23,7 @@ function showToast(message) {
 function save() {
     localStorage.setItem("freezerItems", JSON.stringify(items));
     localStorage.setItem("lagerProducts", JSON.stringify(productDatabase));
+    localStorage.setItem("storageLocations", JSON.stringify(storageLocations));
 }
 
 function daysUntil(dateString) {
@@ -53,6 +56,165 @@ function setFilter(filter) {
     render();
 }
 
+function setPlaceFilter(place) {
+    currentPlaceFilter = place;
+    renderLocationFilters();
+    render();
+}
+
+function renderLocationFilters() {
+    const nav = document.getElementById("locationFilters");
+    if (!nav) return;
+    nav.innerHTML = "";
+    const choices = [{ name: "Alle Orte", value: "all" }, ...storageLocations.map(location => ({
+        name: location.name, value: location.name
+    }))];
+    choices.forEach(choice => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "location-filter" + (currentPlaceFilter === choice.value ? " active" : "");
+        button.textContent = choice.name;
+        button.setAttribute("aria-pressed", currentPlaceFilter === choice.value ? "true" : "false");
+        button.addEventListener("click", () => setPlaceFilter(choice.value));
+        nav.appendChild(button);
+    });
+}
+
+function renderPlaceOptions(selected = "") {
+    const select = document.getElementById("place");
+    if (!select) return;
+    select.innerHTML = '<option value="">Kein Lagerort</option>';
+    storageLocations.forEach(location => {
+        const option = document.createElement("option");
+        option.value = location.name;
+        option.textContent = location.name;
+        select.appendChild(option);
+    });
+    select.value = storageLocations.some(location => location.name === selected) ? selected : "";
+}
+
+function openStorageManager() {
+    renderStorageLocations();
+    document.getElementById("storageModal").style.display = "flex";
+    document.getElementById("accountMenu").open = false;
+}
+
+function closeStorageManager() {
+    document.getElementById("storageModal").style.display = "none";
+}
+
+function renderStorageLocations() {
+    const list = document.getElementById("storageLocationList");
+    list.innerHTML = "";
+    if (!storageLocations.length) {
+        const empty = document.createElement("p");
+        empty.className = "helper-text";
+        empty.textContent = "Du hast noch keine Lagerorte angelegt.";
+        list.appendChild(empty);
+        return;
+    }
+    storageLocations.forEach(location => {
+        const row = document.createElement("div");
+        row.className = "storage-location-row";
+        const name = document.createElement("span");
+        name.textContent = location.name;
+        const actions = document.createElement("div");
+        actions.className = "storage-location-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "location-edit";
+        edit.textContent = "Umbenennen";
+        edit.addEventListener("click", () => renameStorageLocation(location.name));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "location-delete";
+        remove.textContent = "Löschen";
+        remove.addEventListener("click", () => deleteStorageLocation(location.name));
+        actions.append(edit, remove);
+        row.append(name, actions);
+        list.appendChild(row);
+    });
+}
+
+async function addStorageLocation(event) {
+    event.preventDefault();
+    const input = document.getElementById("newStorageLocation");
+    const name = input.value.trim().replace(/\s+/g, " ");
+    if (!name || name.length > 80) {
+        showToast("Bitte einen Namen mit höchstens 80 Zeichen eingeben.");
+        return;
+    }
+    if (storageLocations.some(location => location.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        showToast("Diesen Lagerort gibt es bereits.");
+        return;
+    }
+    const location = { id: crypto.randomUUID(), name };
+    if (!await persistStorageLocation("insert", location)) return;
+    storageLocations.push(location);
+    storageLocations.sort((a, b) => a.name.localeCompare(b.name, "de"));
+    input.value = "";
+    renderStorageLocations();
+    renderPlaceOptions();
+    renderLocationFilters();
+    render();
+    showToast("Lagerort hinzugefügt");
+}
+
+async function renameStorageLocation(oldName) {
+    const nextName = prompt("Neuer Name für „" + oldName + "“:", oldName);
+    if (nextName === null) return;
+    const name = nextName.trim().replace(/\s+/g, " ");
+    if (!name || name.length > 80) {
+        showToast("Bitte einen Namen mit höchstens 80 Zeichen eingeben.");
+        return;
+    }
+    if (storageLocations.some(location => location.name.toLocaleLowerCase() === name.toLocaleLowerCase() && location.name !== oldName)) {
+        showToast("Diesen Lagerort gibt es bereits.");
+        return;
+    }
+    const location = storageLocations.find(entry => entry.name === oldName);
+    if (!location) return;
+    const affected = items.filter(item => item.place === oldName);
+    if (cloudEnabled && currentUser) {
+        const itemResult = await db.from("items").update({ place: name }).eq("user_id", currentUser.id).eq("place", oldName);
+        if (itemResult.error) { await handleSyncError(itemResult.error); return; }
+    }
+    if (!await persistStorageLocation("update", { ...location, name })) return;
+    location.name = name;
+    affected.forEach(item => { item.place = name; });
+    if (currentPlaceFilter === oldName) currentPlaceFilter = name;
+    if (!cloudEnabled) save();
+    storageLocations.sort((a, b) => a.name.localeCompare(b.name, "de"));
+    renderStorageLocations();
+    renderPlaceOptions(document.getElementById("place").value);
+    renderLocationFilters();
+    render();
+    showToast("Lagerort umbenannt");
+}
+
+async function deleteStorageLocation(name) {
+    const affected = items.filter(item => item.place === name);
+    const question = affected.length
+        ? "Der Lagerort wird von " + affected.length + " Artikel(n) verwendet. Beim Löschen wird deren Lagerort entfernt. Fortfahren?"
+        : "Diesen Lagerort wirklich löschen?";
+    if (!confirm(question)) return;
+    if (cloudEnabled && currentUser && affected.length) {
+        const itemResult = await db.from("items").update({ place: "" }).eq("user_id", currentUser.id).eq("place", name);
+        if (itemResult.error) { await handleSyncError(itemResult.error); return; }
+    }
+    const location = storageLocations.find(entry => entry.name === name);
+    if (!location || !await persistStorageLocation("delete", location)) return;
+    storageLocations = storageLocations.filter(entry => entry.name !== name);
+    affected.forEach(item => { item.place = ""; });
+    if (currentPlaceFilter === name) currentPlaceFilter = "all";
+    if (!cloudEnabled) save();
+    renderStorageLocations();
+    renderPlaceOptions();
+    renderLocationFilters();
+    render();
+    showToast("Lagerort gelöscht");
+}
+
 function changeAmount(id, delta) {
     const item = items.find(x => x.id === id);
     if (!item) return;
@@ -78,8 +240,9 @@ function render() {
             (item.barcode || "").includes(search);
 
         if (!matchesSearch) return false;
-        if (currentFilter === "all") return true;
-        return getStatus(item.date).state === currentFilter;
+        if (currentFilter !== "all" && getStatus(item.date).state !== currentFilter) return false;
+        if (currentPlaceFilter !== "all" && (item.place || "") !== currentPlaceFilter) return false;
+        return true;
     });
 
     filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -507,7 +670,7 @@ document.getElementById("itemForm").addEventListener("submit", async function(ev
         name,
         category,
         amount: Number(document.getElementById("amount").value),
-        place: document.getElementById("place").value.trim(),
+        place: document.getElementById("place").value,
         date: document.getElementById("date").value,
         barcode
     };
@@ -530,6 +693,7 @@ document.getElementById("itemForm").addEventListener("submit", async function(ev
     render();
     this.reset();
     document.getElementById("amount").value = 1;
+    renderPlaceOptions();
     setStatus("Scanne ein Produkt – Name & Kategorie werden automatisch ausgefüllt.");
     showToast("Artikel gespeichert");
 });
@@ -592,10 +756,23 @@ function loadLocal() {
     try {
         items = JSON.parse(localStorage.getItem("freezerItems") || "[]");
         productDatabase = JSON.parse(localStorage.getItem("lagerProducts") || "{}");
+        storageLocations = JSON.parse(localStorage.getItem("storageLocations") || "[]");
+        if (!Array.isArray(storageLocations)) storageLocations = [];
+        const known = new Set(storageLocations.map(location => location.name));
+        items.forEach(item => {
+            const place = (item.place || "").trim();
+            if (place && !known.has(place)) {
+                storageLocations.push({ id: crypto.randomUUID(), name: place });
+                known.add(place);
+            }
+        });
+        storageLocations.sort((a, b) => a.name.localeCompare(b.name, "de"));
+        save();
     } catch (error) {
         console.error(error);
         items = [];
         productDatabase = {};
+        storageLocations = [];
     }
 }
 
@@ -627,15 +804,31 @@ function fromRow(row) {
 async function loadCloudData() {
     if (!db || !currentUser) throw new Error("Keine aktive Anmeldung.");
     const userId = currentUser.id;
-    const [itemsResult, productsResult] = await Promise.all([
+    const [itemsResult, productsResult, locationsResult] = await Promise.all([
         db.from("items").select("*").order("best_before", { ascending: true }),
-        db.from("products").select("*")
+        db.from("products").select("*"),
+        db.from("storage_locations").select("*").order("name", { ascending: true })
     ]);
     if (itemsResult.error) throw itemsResult.error;
     if (productsResult.error) throw productsResult.error;
+    if (locationsResult.error) throw locationsResult.error;
 
     if (!currentUser || currentUser.id !== userId) return;
     items = itemsResult.data.map(fromRow);
+    storageLocations = locationsResult.data.map(row => ({ id: row.id, name: row.name }));
+
+    // Bisherige Freitext-Orte automatisch in die neue Ortsliste übernehmen.
+    const knownPlaces = new Set(storageLocations.map(location => location.name));
+    const missingPlaces = [...new Set(items.map(item => (item.place || "").trim()).filter(Boolean))]
+        .filter(name => !knownPlaces.has(name));
+    if (missingPlaces.length) {
+        const rows = missingPlaces.map(name => ({ user_id: userId, name }));
+        const { error: insertError } = await db.from("storage_locations").upsert(rows, { onConflict: "user_id,name", ignoreDuplicates: true });
+        if (insertError) throw insertError;
+        const { data: refreshed, error: refreshError } = await db.from("storage_locations").select("*").order("name", { ascending: true });
+        if (refreshError) throw refreshError;
+        storageLocations = refreshed.map(row => ({ id: row.id, name: row.name }));
+    }
     productDatabase = {};
     productsResult.data.forEach(row => {
         productDatabase[row.barcode] = {
@@ -662,6 +855,30 @@ async function persistItem(op, item) {
         return true;
     } catch (error) {
         await handleSyncError(error);
+        return false;
+    }
+}
+
+async function persistStorageLocation(op, location) {
+    if (!cloudEnabled) { save(); return true; }
+    if (!db || !currentUser) {
+        showToast("Nicht angemeldet – bitte erneut anmelden.");
+        return false;
+    }
+    try {
+        let result;
+        if (op === "insert") {
+            result = await db.from("storage_locations").insert({ user_id: currentUser.id, name: location.name });
+        } else if (op === "update") {
+            result = await db.from("storage_locations").update({ name: location.name }).eq("id", location.id);
+        } else {
+            result = await db.from("storage_locations").delete().eq("id", location.id);
+        }
+        if (result.error) throw result.error;
+        return true;
+    } catch (error) {
+        console.error(error);
+        showToast("Lagerort konnte nicht gespeichert werden.");
         return false;
     }
 }
@@ -858,6 +1075,8 @@ async function onSignedIn(user) {
     }
     updateAccountMenu();
     showApp();
+    renderPlaceOptions();
+    renderLocationFilters();
     render();
 }
 
@@ -1014,6 +1233,8 @@ async function initApp() {
 
     if (!cloudEnabled) {
         loadLocal();
+        renderPlaceOptions();
+        renderLocationFilters();
         showApp();
         render();
         return;
@@ -1038,6 +1259,8 @@ async function initApp() {
         showAuthMessage("Anmeldung konnte nicht geprüft werden. Bitte lade die Seite neu.", "error");
     }
 }
+
+document.getElementById("storageLocationForm").addEventListener("submit", addStorageLocation);
 
 initApp();
 
