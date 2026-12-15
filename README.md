@@ -1,0 +1,42 @@
+# Shelf Control
+
+Lager- und Haltbarkeits-App mit Login und Cloud-Speicherung (Supabase).
+
+## Einrichtung
+
+1. **Supabase-Projekt anlegen** auf https://supabase.com (kostenlos). Als Region
+   **Frankfurt (eu-central-1)** wählen – wichtig für die DSGVO.
+2. **Datenbank einrichten:** Im Dashboard *SQL Editor* öffnen, den Inhalt von
+   `supabase/schema.sql` einfügen und ausführen.
+3. **Zugangsdaten eintragen:** Im Dashboard unter *Project Settings → API* die
+   *Project URL* und den *anon public key* kopieren und in `js/config.js` einsetzen.
+4. **Anmeldung einstellen** (*Authentication*):
+   - *Providers → Email*: aktiv lassen, *Confirm email* eingeschaltet lassen,
+     *Minimum password length* auf **8** setzen.
+   - *URL Configuration*: bei *Site URL* die Adresse eintragen, unter der die App läuft
+     (z. B. `https://deine-domain.de/`). Zusätzlich unter *Redirect URLs* dieselbe
+     Adresse ergänzen. Für Tests lokal: `http://localhost:8000/`.
+   - *Email Templates*: Texte auf Deutsch anpassen (Bestätigung, Passwort zurücksetzen).
+5. **App starten:** Die Dateien auf einen Webserver legen (oder lokal
+   `python3 -m http.server 8000` im Projektordner). Kamera-Funktionen brauchen HTTPS
+   oder `localhost`.
+
+## Lokaler Modus
+
+Stehen in `js/config.js` noch die Platzhalter, läuft die App wie zuvor ohne Login und
+speichert nur im Browser.
+
+## Vor dem Live-Gang (Privatpersonen = personenbezogene Daten)
+
+- `datenschutz.html` und `impressum.html` sind **Platzhalter** – mit echten Angaben füllen
+  (z. B. mit einem Datenschutz-Generator) und prüfen lassen.
+- Mit Supabase einen Auftragsverarbeitungsvertrag (DPA) abschließen
+  (im Dashboard unter *Legal documents*).
+- Für E-Mails von einer eigenen Absenderadresse in Supabase unter *Auth → SMTP Settings*
+  einen eigenen Mail-Anbieter einrichten (der eingebaute Versand ist stark begrenzt).
+
+## Aufbau
+
+- `index.html`, `css/style.css`, `js/app.js` – die App
+- `js/config.js` – Supabase-Verbindung
+- `supabase/schema.sql` – Tabellen, Zugriffsregeln, Funktion zum Löschen des Kontos
