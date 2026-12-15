@@ -113,15 +113,19 @@ async function getStorageTip() {
         title.textContent = "Noch keine Lagerorte vorhanden";
         reason.textContent = "Lege zuerst über das Konto-Menü deine Lagerorte an. Die KI empfiehlt nur Orte, die du selbst eingerichtet hast.";
         extra.textContent = "";
+        panel.classList.remove("is-loading");
         apply.hidden = true;
         return;
     }
 
     button.disabled = true;
-    button.textContent = "KI sucht einen passenden Ort ...";
+    button.setAttribute("aria-busy", "true");
+    button.innerHTML = '<span class="ai-button-icon" aria-hidden="true">✦</span> Einräumtipp wird erstellt …';
     panel.hidden = false;
-    title.textContent = "Einräumtipps werden erstellt ...";
-    reason.textContent = "Gemini vergleicht das Lebensmittel mit deinen Lagerorten.";
+    panel.classList.add("is-loading");
+    title.textContent = "Wir suchen den passenden Lagerort";
+    reason.textContent = "Dein Lebensmittel wird mit deinen persönlichen Lagerorten verglichen.";
+    extra.textContent = "Das dauert normalerweise nur wenige Sekunden.";
     extra.textContent = "";
     apply.hidden = true;
     suggestedStorageLocation = "";
@@ -139,17 +143,20 @@ async function getStorageTip() {
             : "Kein eindeutiger Lagerort gefunden";
         reason.textContent = data.reason || "Prüfe die Lagerhinweise auf der Verpackung.";
         extra.textContent = data.tip || "";
+        panel.classList.remove("is-loading");
         apply.hidden = !suggestedStorageLocation;
     } catch (error) {
         console.error("KI-Einräumhilfe:", error);
         title.textContent = "KI-Tipp gerade nicht verfügbar";
         reason.textContent = "Bitte versuche es später erneut. Deine bisherigen Artikeldaten bleiben unverändert.";
         extra.textContent = "";
+        panel.classList.remove("is-loading");
         apply.hidden = true;
         showToast("Einräumtipps konnten nicht geladen werden.");
     } finally {
         button.disabled = false;
-        button.textContent = "KI-Einräumtipp anzeigen";
+        button.removeAttribute("aria-busy");
+        button.innerHTML = '<span class="ai-button-icon" aria-hidden="true">✦</span> Einräumtipp erneut erstellen';
     }
 }
 
