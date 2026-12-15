@@ -882,22 +882,50 @@ async function handleAuth(event, session) {
     await onSignedIn(user);
 }
 
+
 async function signOut() {
     $("accountMenu").open = false;
+
     try {
-        const { error } = await db.auth.signOut({ scope: "local" });
-        if (error) throw error;
+        // Prüfen, ob überhaupt eine Supabase-Session existiert
+        const { data: { session }, error: sessionError } =
+            await db.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        // Nur abmelden, wenn eine Session vorhanden ist
+        if (session) {
+            const { error } = await db.auth.signOut({ scope: "local" });
+
+            // Eine bereits fehlende Session ist kein Abmeldefehler
+            if (error && error.name !== "AuthSessionMissingError") {
+                throw error;
+            }
+        }
+
+        // Lokalen Zustand immer zurücksetzen
         currentUser = null;
         items = [];
         productDatabase = {};
+
         render();
         showAuthScreen("login");
         showToast("Erfolgreich abgemeldet");
+
     } catch (error) {
         console.error("Abmelden fehlgeschlagen:", error);
-        showToast("Abmelden fehlgeschlagen. Bitte erneut versuchen.");
+
+        // Auch bei einem Auth-Fehler lokal ausloggen
+        currentUser = null;
+        items = [];
+        productDatabase = {};
+
+        render();
+        showAuthScreen("login");
+        showToast("Lokal abgemeldet. Bitte Anmeldung überprüfen.");
     }
 }
+
 
 async function deleteAccount() {
     $("accountMenu").open = false;
