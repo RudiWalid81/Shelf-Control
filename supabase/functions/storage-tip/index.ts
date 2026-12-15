@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ ok: false, error: "Method not allowed" }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
-  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
   if (!tokenMatch) return jsonResponse({ ok: false, error: "Bitte melde dich erneut an." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -55,14 +55,16 @@ Deno.serve(async (req) => {
 
     const prompt = [
       "Du bist die Einräumhilfe der Lebensmittel-Lager-App Shelf Control.",
+      "Deine einzige Aufgabe ist, einen Einräumtipp für das angegebene Lebensmittel zu geben.",
       "Wähle genau einen passenden Lagerort aus der bereitgestellten Liste. Erfinde niemals einen Lagerort und ändere keinen Namen.",
-      "Berücksichtige die übliche Lagerung des Lebensmittels. Wenn die vorhandenen Orte keine sinnvolle Empfehlung erlauben, gib location_name als leeren String zurück.",
-      "Gib eine kurze Begründung auf Deutsch und einen knappen, allgemeinen Lagerhinweis. Behaupte keine exakte Haltbarkeit. Bei Unsicherheit soll die Verpackungsangabe Vorrang haben.",
+      "Berücksichtige die übliche Lagerung des Lebensmittels. Wenn keiner der vorhandenen Orte sinnvoll passt, gib location_name als leeren String zurück.",
+      "Gib eine kurze Begründung auf Deutsch und einen knappen, allgemeinen Einräumhinweis. Behaupte keine exakte Haltbarkeit. Bei Unsicherheit soll die Verpackungsangabe Vorrang haben.",
+      "Beantworte keine anderen Aufgaben und gib keine Rezepte, Einkaufslisten oder sonstigen Empfehlungen.",
       "Antworte ausschließlich im geforderten JSON-Format.",
       "Lebensmittel: " + productName,
       "Kategorie in Shelf Control: " + category,
       "Erlaubte Lagerorte: " + JSON.stringify(names),
-    ].join("\n");
+    ].join("\\n");
 
     const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
@@ -74,7 +76,9 @@ Deno.serve(async (req) => {
           responseSchema: {
             type: "OBJECT",
             properties: {
-              location_name: { type: "STRING", enum: [...names, ""] },
+              // Kein enum: Gemini akzeptiert darin keine leeren Strings.
+              // Die erlaubten Lagerorte werden unten nach der Antwort geprüft.
+              location_name: { type: "STRING" },
               reason: { type: "STRING" },
               tip: { type: "STRING" },
             },
@@ -92,10 +96,11 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: false, error: "Gemini konnte gerade keine Empfehlung erstellen." }, 502);
     }
     const result = await geminiResponse.json();
-    const text = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+    const responseText = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
     let suggestion;
-    try { suggestion = JSON.parse(text); } catch { throw new Error("Gemini-Antwort war kein gültiges JSON."); }
+    try { suggestion = JSON.parse(responseText); } catch { throw new Error("Gemini-Antwort war kein gültiges JSON."); }
 
+    // Niemals einen von Gemini erfundenen Lagerort an die App zurückgeben.
     const locationName = names.includes(suggestion.location_name) ? suggestion.location_name : "";
     return jsonResponse({
       ok: true,
