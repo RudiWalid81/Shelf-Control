@@ -99,6 +99,7 @@
                 </summary>
                 <div class="account-panel">
                     <p class="account-line">Angemeldet als<br><strong id="accountEmailFull"></strong></p>
+                    <button type="button" class="account-action" onclick="openStorageManager()">Lagerorte verwalten</button>
                     <button type="button" class="account-action" onclick="signOut()">Abmelden</button>
                     <button type="button" class="account-action danger" onclick="deleteAccount()">Konto und Daten löschen</button>
                 </div>
@@ -125,6 +126,7 @@
                 <span class="tab-label">Abgelaufen</span>
             </button>
         </nav>
+        <nav class="location-filters" id="locationFilters" aria-label="Nach Lagerort filtern"></nav>
 
         <div class="meter" aria-hidden="true">
             <span class="meter-seg meter-ok" id="barOk"></span>
@@ -185,8 +187,11 @@
                             <input id="amount" type="number" min="1" value="1" required>
                         </div>
                         <div class="field">
-                            <label for="place">Fach / Ort</label>
-                            <input id="place" type="text" placeholder="z. B. Schublade 2">
+                            <label for="place">Lagerort</label>
+                            <select id="place">
+                                <option value="">Kein Lagerort</option>
+                            </select>
+                            <div class="helper-text">Die Lagerorte kannst du über dein Konto-Menü selbst festlegen.</div>
                         </div>
                         <div class="field">
                             <label for="date">Haltbar bis</label>
@@ -234,6 +239,24 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="storageModal" role="dialog" aria-modal="true" aria-labelledby="storageHeading">
+    <div class="modal-box storage-modal-box">
+        <h2 id="storageHeading">Meine Lagerorte</h2>
+        <p>Lege die Orte an, die es bei dir zu Hause gibt. Jeder Lagerort ist nur in deinem Konto sichtbar.</p>
+        <form id="storageLocationForm">
+            <div class="field">
+                <label for="newStorageLocation">Neuen Lagerort hinzufügen</label>
+                <input id="newStorageLocation" type="text" maxlength="80" placeholder="z. B. Kühlschrank oben" required>
+            </div>
+            <button class="add-button" type="submit">Lagerort hinzufügen</button>
+        </form>
+        <div class="storage-location-list" id="storageLocationList"></div>
+        <div class="modal-actions">
+            <button type="button" class="close-button" onclick="closeStorageManager()">Fertig</button>
+        </div>
+    </div>
+</div>
 
 <div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrHeading">
     <div class="modal-box">
