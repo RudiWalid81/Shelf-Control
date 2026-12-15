@@ -1222,43 +1222,138 @@ button {
 
 
 /* --------------------------------------------------------------------------
-   KI-Einräumhilfe
+   KI-Einräumhilfe – eigenständige, gut lesbare Empfehlungskarte
    -------------------------------------------------------------------------- */
-.ai-tip-button {
-    width: 100%;
-    min-height: 38px;
-    margin-top: 9px;
-    border: 1px solid var(--brass);
-    border-radius: var(--radius-control);
-    background: var(--brass-soft);
+.ai-assistant {
+    margin-top: 22px;
+    padding: 20px;
+    border: 1px solid #e5d7bd;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #fffdf9 0%, #f8f1e5 100%);
+    box-shadow: 0 5px 18px rgba(56, 21, 35, 0.06);
+}
+.ai-assistant-heading {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 16px;
+}
+.ai-assistant-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--wine);
+    color: var(--brass-light);
+    font-size: 25px;
+    line-height: 1;
+}
+.ai-assistant-heading h3 {
+    margin: 0;
     color: var(--wine);
+    font-family: var(--serif);
+    font-size: 21px;
     font-weight: 600;
-    font-size: 13px;
+    line-height: 1.2;
 }
-.ai-tip-button:hover:not(:disabled) { filter: brightness(0.97); }
-.ai-tip-button:disabled { opacity: 0.65; cursor: wait; }
+.ai-assistant-heading p {
+    margin: 4px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.45;
+}
+.ai-tip-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 18px;
+    border: 1px solid var(--wine);
+    border-radius: 8px;
+    background: var(--wine);
+    color: #fffaf5;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.ai-tip-button:hover:not(:disabled) {
+    background: var(--wine-2);
+    box-shadow: 0 4px 12px rgba(56, 21, 35, 0.16);
+    transform: translateY(-1px);
+}
+.ai-tip-button:disabled {
+    opacity: 0.78;
+    cursor: wait;
+    transform: none;
+}
+.ai-button-icon { color: var(--brass-light); font-size: 20px; }
+.ai-tip-button:disabled .ai-button-icon {
+    animation: ai-tip-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ai-tip-pulse {
+    50% { opacity: 0.35; transform: scale(0.8); }
+}
 .ai-tip {
-    margin-top: 10px;
-    padding: 13px;
-    border: 1px solid var(--line-strong);
-    border-left: 3px solid var(--brass);
-    border-radius: var(--radius-control);
-    background: var(--surface);
-    font-size: 13px;
-    line-height: 1.5;
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid #e2d4b9;
+    border-left: 5px solid var(--brass);
+    border-radius: 10px;
+    background: #fff;
+    font-size: 16px;
+    line-height: 1.65;
 }
-.ai-tip strong { display: block; color: var(--wine); margin-bottom: 5px; }
-.ai-tip p { margin: 4px 0 0; color: var(--ink-2); }
-.ai-tip .ai-tip-extra { color: var(--muted); }
+.ai-tip-label {
+    margin-bottom: 7px;
+    color: var(--brass-ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+.ai-tip strong {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--wine);
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.ai-tip p { margin: 7px 0 0; color: var(--ink-2); font-size: 15px; }
+.ai-tip .ai-tip-extra {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+}
 .ai-tip .ai-tip-apply {
     width: 100%;
-    min-height: 36px;
-    margin-top: 10px;
+    min-height: 48px;
+    margin-top: 17px;
+    padding: 10px 16px;
     border: 1px solid var(--brass);
-    border-radius: var(--radius-control);
+    border-radius: 8px;
     background: var(--brass-soft);
     color: var(--wine);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background 150ms ease;
 }
-.ai-privacy-note { margin-top: 7px; }
+.ai-tip .ai-tip-apply:hover { background: #efdfbf; }
+.ai-privacy-note {
+    margin: 12px 2px 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+@media (max-width: 560px) {
+    .ai-assistant { padding: 16px; }
+    .ai-assistant-heading h3 { font-size: 19px; }
+    .ai-tip { padding: 16px; }
+    .ai-tip strong { font-size: 21px; }
+}
