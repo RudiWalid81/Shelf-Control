@@ -27,11 +27,25 @@
         article.append(text("p","recipe-meta",recipe.missingIngredients.join(", ")));
         const add=document.createElement("button"); add.type="button"; add.className="recipe-add-missing"; add.textContent="Fehlende Zutaten auf Einkaufsliste";
         add.addEventListener("click",async()=>{
-          if(typeof shelfUpsertShopping!=="function"){el("recipeStatus").textContent="Die Einkaufsliste ist gerade nicht verfügbar.";return;}
-          for(const name of recipe.missingIngredients){
-            await shelfUpsertShopping({product_key:shelfProductKey(name,"Sonstiges"),product_name:name,amount:1,checked:false,source:"manual"});
+          if(typeof shelfUpsertShopping!=="function" || typeof shelfProductKey!=="function"){
+            el("recipeStatus").textContent="Die Einkaufsliste ist gerade nicht verfügbar.";return;
           }
-          shelfRender(); el("recipeStatus").textContent="Fehlende Zutaten wurden zur Einkaufsliste hinzugefügt.";
+          let allSaved=true;
+          const uniqueNames=[...new Set(recipe.missingIngredients.map(name=>String(name).trim()).filter(Boolean))];
+          for(const name of uniqueNames){
+            const saved=await shelfUpsertShopping({
+              product_key:shelfProductKey(name,"Sonstiges"),
+              product_name:name.slice(0,200),
+              amount:1,
+              checked:false,
+              source:"manual"
+            });
+            if(!saved) allSaved=false;
+          }
+          if(typeof shelfRender==="function") shelfRender();
+          el("recipeStatus").textContent=allSaved
+            ?"Fehlende Zutaten wurden zur Einkaufsliste hinzugefügt."
+            :"Einige Zutaten konnten nicht gespeichert werden. Bitte prüfe deine Einkaufsliste.";
         });
         article.append(add);
       }
@@ -45,12 +59,13 @@
     const button=el("recipeGenerate"), status=el("recipeStatus");
     if(typeof cloudEnabled==="undefined" || !cloudEnabled || !db || !currentUser){status.textContent="Bitte melde dich mit deinem Shelf-Control-Konto an.";return;}
     if(typeof db==="undefined" || !db){status.textContent="Supabase ist gerade nicht verfügbar.";return;}
-    if(!Array.isArray(window.items) && typeof items==="undefined"){status.textContent="Dein Lager konnte nicht gelesen werden.";return;}
-    const inventory=(typeof items!=="undefined"?items:[]).map(x=>({name:x.name,category:x.category,amount:x.amount,bestBefore:x.date}));
-    if(!inventory.length){status.textContent="Dein Lager ist noch leer. Füge zuerst Lebensmittel hinzu.";return;}
+    if(typeof items==="undefined" || !Array.isArray(items)){
+      status.textContent="Dein Lager konnte nicht gelesen werden.";return;
+    }
+    if(!items.length){status.textContent="Dein Lager ist noch leer. Füge zuerst Lebensmittel hinzu.";return;}
     button.disabled=true; button.textContent="Rezepte werden erstellt …"; status.textContent="Die KI prüft deinen Bestand und die MHDs.";
     try{
-      const {data,error}=await db.functions.invoke("recipe-suggestions",{body:{items:inventory}});
+      const {data,error}=await db.functions.invoke("recipe-suggestions",{body:{}});
       if(error) throw error;
       if(!data?.ok || !Array.isArray(data.recipes)) throw new Error(data?.error||"Keine Rezeptideen erhalten.");
       render(data.recipes); status.textContent=data.recipes.length+" Rezeptideen aus deinem Lager.";
