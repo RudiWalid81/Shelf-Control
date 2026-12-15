@@ -70,44 +70,65 @@ Deno.serve(async (req: Request) => {
       "Lagerbestand: " + JSON.stringify(items),
     ].join("\n");
 
-    const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              recipes: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  properties: {
-                    name: { type: "STRING" },
-                    description: { type: "STRING" },
-                    minutes: { type: "INTEGER" },
-                    servings: { type: "INTEGER" },
-                    usedIngredients: { type: "ARRAY", items: { type: "STRING" } },
-                    missingIngredients: { type: "ARRAY", items: { type: "STRING" } },
-                    steps: { type: "ARRAY", items: { type: "STRING" } },
-                  },
-                  required: ["name", "description", "minutes", "servings", "usedIngredients", "missingIngredients", "steps"],
-                },
+    const generationConfig = {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          recipes: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                name: { type: "STRING" },
+                description: { type: "STRING" },
+                minutes: { type: "INTEGER" },
+                servings: { type: "INTEGER" },
+                usedIngredients: { type: "ARRAY", items: { type: "STRING" } },
+                missingIngredients: { type: "ARRAY", items: { type: "STRING" } },
+                steps: { type: "ARRAY", items: { type: "STRING" } },
               },
+              required: ["name", "description", "minutes", "servings", "usedIngredients", "missingIngredients", "steps"],
             },
-            required: ["recipes"],
           },
-          temperature: 0.35,
-          maxOutputTokens: 1800,
         },
-      }),
-    });
+        required: ["recipes"],
+      },
+      temperature: 0.35,
+      maxOutputTokens: 1800,
+    };
+
+    const requestGemini = (model: string) => fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig,
+        }),
+      },
+    );
+
+    // Bei vorübergehender Überlastung zuerst das sparsame Modell erneut versuchen,
+    // danach auf das leistungsfähigere Flash-Modell ausweichen.
+    let result = await requestGemini("gemini-3.5-flash-lite");
+    if ([429, 500, 502, 503, 504].includes(result.status)) {
+      const firstError = (await result.text()).slice(0, 500);
+      console.warn("Gemini Lite temporarily unavailable; retrying:", result.status, firstError);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      result = await requestGemini("gemini-3.5-flash-lite");
+    }
+
+    if ([429, 500, 502, 503, 504].includes(result.status)) {
+      const secondError = (await result.text()).slice(0, 500);
+      console.warn("Gemini Lite retry failed; switching to Flash:", result.status, secondError);
+      result = await requestGemini("gemini-3.8-flash");
+    }
 
     if (!result.ok) {
       console.error("Gemini recipe error", result.status, (await result.text()).slice(0, 800));
-      return response({ ok: false, error: "Die KI ist gerade nicht verfügbar." }, 502);
+      return response({ ok: false, error: "Die KI ist gerade stark ausgelastet. Bitte versuche es in wenigen Minuten erneut." }, 502);
     }
 
     const data = await result.json();
