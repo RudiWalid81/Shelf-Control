@@ -883,7 +883,7 @@ async function persistStorageLocation(op, location) {
     try {
         let result;
         if (op === "insert") {
-            result = await db.from("storage_locations").insert({ user_id: currentUser.id, name: location.name });
+            result = await db.from("storage_locations").insert({ id: location.id, user_id: currentUser.id, name: location.name });
         } else if (op === "update") {
             result = await db.from("storage_locations").update({ name: location.name }).eq("id", location.id);
         } else {
