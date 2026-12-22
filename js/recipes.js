@@ -145,6 +145,16 @@
   }
   async function generate() {
     const button = el("recipeGenerate");
+    if (typeof demoMode !== "undefined" && demoMode) {
+      const demoRecipes = [
+        {name:"Cremige Tomaten-Penne",description:"Ein schnelles Nudelgericht mit Tomaten und einer milden Sauce.",minutes:20,servings:2,usedIngredients:["Penne","Tomaten"],missingIngredients:["Sahne","Zwiebel"],steps:["Penne in Salzwasser garen.","Tomaten klein schneiden und in einer Pfanne erwärmen.","Mit Sahne und Gewürzen verrühren.","Nudeln unterheben und servieren."]},
+        {name:"Warmer Spinat-Käse-Auflauf",description:"Ein unkompliziertes Ofengericht mit Vorräten aus deinem Lager.",minutes:35,servings:2,usedIngredients:["Blattspinat","Gouda"],missingIngredients:["Kartoffeln"],steps:["Spinat auftauen und abtropfen lassen.","Kartoffeln vorkochen und in Scheiben schneiden.","Alles in eine Auflaufform geben und mit Gouda bestreuen.","Bei 190 °C backen, bis der Käse geschmolzen ist."]},
+        {name:"Joghurt-Tomaten-Bowl",description:"Eine frische Idee für eine schnelle Mahlzeit.",minutes:10,servings:1,usedIngredients:["Naturjoghurt","Tomaten"],missingIngredients:["Gurke","Kräuter"],steps:["Tomaten würfeln.","Joghurt mit Kräutern verrühren.","Tomaten daraufgeben und direkt servieren."]}
+      ];
+      render(demoRecipes);
+      setStatus("Beispiel-Rezepte für die Demo. Im echten Konto erstellt Gemini individuelle Vorschläge.", "success");
+      return;
+    }
     if (typeof cloudEnabled === "undefined" || !cloudEnabled || !db || !currentUser) {
       setStatus("Bitte melde dich mit deinem Shelf-Control-Konto an.", "error");
       return;
