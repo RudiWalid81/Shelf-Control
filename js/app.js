@@ -1215,6 +1215,7 @@ async function handleAuth(event, session) {
 
 async function signOut() {
     $("accountMenu").open = false;
+    if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
 
     try {
         // Prüfen, ob überhaupt eine Supabase-Session existiert
