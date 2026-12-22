@@ -8,24 +8,29 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const authorization = req.headers.get("authorization") || "";
-  const cronSecret = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (cronSecret.length < 32) {
-    return json({ error: "Unauthorized" }, 401);
-  }
-
-  const publicKey = req.headers.get("x-vapid-public-key");
-  const privateKey = req.headers.get("x-vapid-private-key");
+  const providedSecret = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!publicKey || !privateKey || !supabaseUrl || !serviceKey) {
-    return json({ error: "Push service is not configured" }, 503);
-  }
+  if (!supabaseUrl || !serviceKey) return json({ error: "Push service is not configured" }, 503);
 
   try {
-    webpush.setVapidDetails("https://shelf-control-bdak.onrender.com/", publicKey, privateKey);
     const supabase = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const { data: secrets, error: secretError } = await supabase.rpc("get_push_secrets");
+    if (secretError || !secrets?.vapid_private_key || !secrets?.cron_secret_hash) {
+      console.error("Push secrets unavailable:", secretError);
+      return json({ error: "Push service is not configured" }, 503);
+    }
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(providedSecret));
+    const suppliedHash = Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!providedSecret || suppliedHash !== secrets.cron_secret_hash) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const publicKey = "BDFW4xpYPCFPD6o1FIByL4XXspkb7Wlz1FWhW6Wn_wjWoYmUBQEFeTTtAvq_adQ8U8w3p9B7-iVkSjT8u62inUQ";
+    const privateKey = secrets.vapid_private_key;
+    webpush.setVapidDetails("https://shelf-control-bdak.onrender.com/", publicKey, privateKey);
 
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
