@@ -2011,3 +2011,20 @@ button {
     .primary-nav-icon { width: 21px; height: 21px; font-size: 12px; }
     .layout[data-view="shopping"], .layout[data-view="recipes"] { gap: 16px; }
 }
+
+
+/* Push-Einstellungen nur im geöffneten Kontomenü anzeigen */
+.account-panel .notification-card {
+    display: block;
+    width: min( min(360px, calc(100vw - 48px)), 100%);
+    margin: 14px 0 0;
+    padding: 16px;
+    box-shadow: none;
+}
+.account-panel .notification-card[hidden] { display: none !important; }
+.account-panel .notification-head { gap: 10px; }
+.account-panel .notification-head h2 { font-size: 17px; }
+.account-panel .notification-head p,
+.account-panel .helper-text { font-size: 12px; }
+.account-panel .notification-actions { display: grid; grid-template-columns: 1fr; }
+.account-panel .notification-actions button { width: 100%; }
