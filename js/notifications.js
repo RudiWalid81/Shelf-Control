@@ -8,8 +8,8 @@ function shelfBase64UrlToBytes(value) {
 }
 
 function shelfBuildNotificationCard() {
-    const layout = document.querySelector(".layout");
-    if (!layout || document.getElementById("notificationCard")) return;
+    const panel = document.querySelector("#accountMenu .account-panel");
+    if (!panel || document.getElementById("notificationCard")) return;
     const card = document.createElement("section");
     card.className = "card notification-card";
     card.id = "notificationCard";
@@ -37,7 +37,8 @@ function shelfBuildNotificationCard() {
         <p class="notification-status" id="pushStatus" aria-live="polite">Push-Erinnerungen sind noch nicht aktiviert.</p>
         <p class="helper-text">Voraussetzung: HTTPS und ein Browser, der Web Push unterstützt. Auf iPhones muss Shelf Control zum Home-Bildschirm hinzugefügt sein.</p>
       </div>`;
-    layout.appendChild(card);
+    card.hidden = true;
+    panel.appendChild(card);
     card.querySelectorAll(".notification-day").forEach(input => {
         input.addEventListener("change", () => {
             const selected = [...card.querySelectorAll(".notification-day:checked")].map(x => Number(x.value));
@@ -80,14 +81,15 @@ async function initializeNotifications() {
 }
 
 function openNotificationSettings() {
-    if (typeof window.setShelfView === "function") window.setShelfView("lager");
     const card = document.getElementById("notificationCard");
     if (!card) {
         showToast("Bitte melde dich zuerst an.");
         return;
     }
-    document.getElementById("accountMenu").open = false;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    const menu = document.getElementById("accountMenu");
+    menu.open = true;
+    card.hidden = false;
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
     card.classList.add("is-highlighted");
     setTimeout(() => card.classList.remove("is-highlighted"), 1400);
 }
