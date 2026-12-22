@@ -181,7 +181,7 @@ async function shelfSetPushDay(day) {
 
 async function shelfSaveReminderTime() {
     const input = document.getElementById("pushReminderTime");
-    if (!input || !currentUser || !db || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.value)) return;
+    if (!input || !currentUser || !db || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value)) return;
     const previous = shelfPushPreferences.reminder_time || "08:00";
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
     input.disabled = true;
