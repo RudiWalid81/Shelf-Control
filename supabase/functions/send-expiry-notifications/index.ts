@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
 
     const [itemsResult, prefsResult, subsResult, membersResult] = await Promise.all([
       supabase.from("items").select("id,user_id,family_id,name,best_before").gte("best_before", start).lte("best_before", end),
-      supabase.from("push_preferences").select("user_id,days_before").eq("enabled", true),
+      supabase.from("push_preferences").select("user_id,days_before,reminder_time,timezone").eq("enabled", true),
       supabase.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth_key"),
       supabase.from("household_members").select("household_id,user_id"),
     ]);
@@ -47,7 +47,9 @@ Deno.serve(async (req: Request) => {
       if (result.error) throw result.error;
     }
 
-    const preferences = new Map((prefsResult.data || []).map((p: any) => [p.user_id, p.days_before || [1, 3, 7]]));
+    const now = new Date();
+    const currentMinute = now.toISOString().slice(0, 16);
+    const preferences = new Map((prefsResult.data || []).map((p: any) => [p.user_id, p]));
     const subscriptions = subsResult.data || [];
     const membersByHousehold = new Map<string, string[]>();
     for (const member of membersResult.data || []) {
@@ -65,8 +67,13 @@ Deno.serve(async (req: Request) => {
         : [item.user_id];
 
       for (const userId of recipients) {
-        const reminderDays = preferences.get(userId) as number[] | undefined;
-        if (!reminderDays?.includes(days)) continue;
+        const preference = preferences.get(userId) as any;
+        if (!preference || !(preference.days_before || [1, 3, 7]).includes(days)) continue;
+        const localParts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: preference.timezone || "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).formatToParts(now);
+        const localTime = localParts.find(part => part.type === "hour")?.value + ":" + localParts.find(part => part.type === "minute")?.value;
+        if (localTime !== (preference.reminder_time || "08:00")) continue;
         const userSubscriptions = subscriptions.filter((s: any) => s.user_id === userId);
         for (const subscription of userSubscriptions) {
           const { data: existing } = await supabase.from("push_deliveries")
