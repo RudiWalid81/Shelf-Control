@@ -8,7 +8,7 @@ function shelfBase64UrlToBytes(value) {
 }
 
 function shelfBuildNotificationCard() {
-    const panel = document.querySelector("#accountMenu .account-panel");
+    const panel = document.getElementById("notificationSettingsHost");
     if (!panel || document.getElementById("notificationCard")) return;
     const card = document.createElement("section");
     card.className = "card notification-card";
@@ -87,11 +87,11 @@ function openNotificationSettings() {
         return;
     }
     const menu = document.getElementById("accountMenu");
-    menu.open = true;
+    const settingsMenu = document.getElementById("settingsMenu");
+    if (settingsMenu) settingsMenu.open = true;
     card.hidden = false;
-    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
     card.classList.add("is-highlighted");
-    setTimeout(() => card.classList.remove("is-highlighted"), 1400);
+    setTimeout(() => card.classList.remove("is-highlighted"), 900);
 }
 
 async function shelfGetSelectedPushDays() {
