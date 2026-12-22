@@ -2097,3 +2097,73 @@ button.account-settings-trigger:hover {
     background: rgba(255,255,255,.18) !important;
     border-color: #f0d39a !important;
 }
+
+
+/* Eigenes Einstellungs-Dropdown am Zahnrad */
+.settings-menu {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 38px;
+}
+.settings-menu > summary {
+    list-style: none;
+    cursor: pointer;
+}
+.settings-menu > summary::-webkit-details-marker { display: none; }
+.settings-menu[open] > summary {
+    background: rgba(255,255,255,.16) !important;
+    border-color: var(--brass-light) !important;
+}
+.settings-panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 12px);
+    right: 0;
+    width: min(360px, calc(100vw - 32px));
+    max-height: min(72vh, 620px);
+    overflow: auto;
+    padding: 9px;
+    border: 1px solid rgba(217,179,106,.45);
+    border-radius: 13px;
+    background: #fffdfa;
+    color: var(--ink);
+    box-shadow: 0 16px 42px rgba(20,8,13,.24);
+}
+.settings-action {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 43px;
+    margin: 0;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--wine);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+}
+.settings-action:hover,
+.settings-action:focus-visible { background: #f4eee4; outline-color: var(--brass); }
+#notificationSettingsHost:empty { display: none; }
+.settings-panel .notification-card {
+    display: block;
+    width: 100%;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    box-shadow: none;
+}
+.settings-panel .notification-card[hidden] { display: none !important; }
+.settings-panel .notification-head { gap: 10px; padding: 15px 14px 12px; }
+.settings-panel .notification-head h2 { font-size: 18px; }
+.settings-panel .notification-head p { font-size: 12px; }
+.settings-panel .notification-settings { padding: 14px; }
+.settings-panel .notification-actions { display: grid; grid-template-columns: 1fr; }
+.settings-panel .notification-actions button { width: 100%; }
+@media (max-width: 640px) {
+    .settings-panel { right: -48px; }
+}
