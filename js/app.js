@@ -270,7 +270,7 @@ async function renameStorageLocation(oldName) {
     if (!location) return;
     const affected = items.filter(item => item.place === oldName);
     if (cloudEnabled && currentUser) {
-        const itemResult = await db.from("items").update({ place: name }).eq("user_id", currentUser.id).eq("place", oldName);
+        const itemResult = await db.from("items").update({ place: name }).eq("place", oldName);
         if (itemResult.error) { await handleSyncError(itemResult.error); return; }
     }
     if (!await persistStorageLocation("update", { ...location, name })) return;
@@ -293,7 +293,7 @@ async function deleteStorageLocation(name) {
         : "Diesen Lagerort wirklich löschen?";
     if (!confirm(question)) return;
     if (cloudEnabled && currentUser && affected.length) {
-        const itemResult = await db.from("items").update({ place: "" }).eq("user_id", currentUser.id).eq("place", name);
+        const itemResult = await db.from("items").update({ place: "" }).eq("place", name);
         if (itemResult.error) { await handleSyncError(itemResult.error); return; }
     }
     const location = storageLocations.find(entry => entry.name === name);
@@ -918,7 +918,7 @@ async function loadCloudData() {
     if (!currentUser || currentUser.id !== userId) return;
     items = itemsResult.data.map(fromRow);
     storageLocations = storageTableReady
-        ? locationsResult.data.map(row => ({ id: row.id, name: row.name }))
+        ? [...new Map(locationsResult.data.map(row => [String(row.name).toLocaleLowerCase(), { id: row.id, name: row.name }])).values()]
         : [];
 
     // Bisherige Freitext-Orte automatisch in die neue Ortsliste übernehmen.
@@ -1161,7 +1161,7 @@ function showApp() {
     $("appShell").hidden = false;
     $("accountMenu").hidden = !cloudEnabled;
     $("storageNote").textContent = cloudEnabled
-        ? "Dein Lager ist in deinem Konto gespeichert und auf allen Geräten verfügbar."
+        ? "Dein Lager ist in deinem Haushalt gespeichert und auf allen Geräten verfügbar."
         : "Alle Daten werden lokal in diesem Browser gespeichert.";
 }
 
@@ -1175,6 +1175,7 @@ function updateAccountMenu() {
 async function onSignedIn(user) {
     currentUser = user;
     try {
+        if (typeof initializeFamilyMode === "function") await initializeFamilyMode();
         await loadCloudData();
         await offerLocalImport();
     } catch (error) {
@@ -1182,6 +1183,7 @@ async function onSignedIn(user) {
         showToast("Daten konnten nicht geladen werden. Bitte lade die Seite neu.");
     }
     updateAccountMenu();
+    if (typeof initializeNotifications === "function") await initializeNotifications();
     showApp();
     renderPlaceOptions();
     renderLocationFilters();
@@ -1198,6 +1200,7 @@ async function handleAuth(event, session) {
 
     const user = session && session.user;
     if (!user) {
+        if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
         currentUser = null;
         items = [];
         productDatabase = {};
@@ -1212,6 +1215,8 @@ async function handleAuth(event, session) {
 
 async function signOut() {
     $("accountMenu").open = false;
+    if (typeof removeCurrentPushSubscriptionOnSignOut === "function") await removeCurrentPushSubscriptionOnSignOut();
+    if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
 
     try {
         // Prüfen, ob überhaupt eine Supabase-Session existiert
@@ -1231,6 +1236,7 @@ async function signOut() {
         }
 
         // Lokalen Zustand immer zurücksetzen
+        if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
         currentUser = null;
         items = [];
         productDatabase = {};

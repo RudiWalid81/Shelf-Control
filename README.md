@@ -62,3 +62,26 @@ Auf Android Chrome das Browser-Menü öffnen und **App installieren** oder
 **Zum Startbildschirm hinzufügen** wählen. Auf iOS Safari **Teilen → Zum
 Home-Bildschirm** verwenden. Die PWA-Dateien sind `manifest.json`, `sw.js`
 und `icons/icon.svg`.
+
+
+## Familienmodus
+
+Über das Konto-Menü lässt sich der Familienmodus öffnen. Ein Einladungscode ist
+7 Tage gültig und kann bis zu fünfmal verwendet werden. Beim Beitritt werden die
+eigenen Artikel und Lagerorte in den gemeinsamen Haushalt übernommen. Artikel und
+Lagerorte werden anschließend über Supabase Realtime zwischen den Mitgliedern
+synchronisiert. Einkaufsliste und gemerkte Barcode-Produkte bleiben vorerst
+kontoindividuell.
+
+Die Datenbank-Erweiterungen liegen in `supabase/family_notifications.sql` und anschließend `supabase/family_security_hardening.sql`. Für bereits bestehende Installationen enthält `supabase/push_cron_update.sql` die Aktualisierung des täglichen Push-Aufrufs.
+
+## MHD-Push-Erinnerungen
+
+Unter **Benachrichtigungen** lassen sich Push-Nachrichten aktivieren und die
+Erinnerungstage (1, 3 und/oder 7 Tage vorher) auswählen. Erforderlich sind HTTPS,
+Browser-Benachrichtigungen und ein aktiver Service Worker. Auf iOS muss die PWA
+zum Home-Bildschirm hinzugefügt sein. Die Zustellung erfolgt täglich um 07:00 UTC
+über die Supabase Edge Function `send-expiry-notifications`. VAPID- und Cron-
+Geheimnisse liegen ausschließlich in Supabase Vault und gehören nicht ins Git-
+Repository. Die öffentliche VAPID-Komponente in `js/config.js` darf im Browser
+stehen.

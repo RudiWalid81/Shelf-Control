@@ -16,6 +16,8 @@
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
     <script src="js/config.js"></script>
+    <script src="js/family.js" defer></script>
+    <script src="js/notifications.js" defer></script>
     <script src="js/app.js" defer></script>
     <script src="js/shopping.js" defer></script>
     <script src="js/recipes.js" defer></script>
@@ -104,6 +106,8 @@
                 <div class="account-panel">
                     <p class="account-line">Angemeldet als<br><strong id="accountEmailFull"></strong></p>
                     <button type="button" class="account-action" onclick="openStorageManager()">Lagerorte verwalten</button>
+                    <button type="button" class="account-action" onclick="openFamilyManager()">Familienmodus</button>
+                    <button type="button" class="account-action" onclick="openNotificationSettings()">Benachrichtigungen</button>
                     <button type="button" class="account-action" onclick="signOut()">Abmelden</button>
                     <button type="button" class="account-action danger" onclick="deleteAccount()">Konto und Daten löschen</button>
                 </div>
@@ -269,7 +273,7 @@
 <div class="modal" id="storageModal" role="dialog" aria-modal="true" aria-labelledby="storageHeading">
     <div class="modal-box storage-modal-box">
         <h2 id="storageHeading">Meine Lagerorte</h2>
-        <p>Lege die Orte an, die es bei dir zu Hause gibt. Jeder Lagerort ist nur in deinem Konto sichtbar.</p>
+        <p>Lege die Orte an, die es bei euch zu Hause gibt. Im Familienmodus werden sie mit allen Mitgliedern geteilt.</p>
         <form id="storageLocationForm">
             <div class="field">
                 <label for="newStorageLocation">Neuen Lagerort hinzufügen</label>
@@ -280,6 +284,36 @@
         <div class="storage-location-list" id="storageLocationList"></div>
         <div class="modal-actions">
             <button type="button" class="close-button" onclick="closeStorageManager()">Fertig</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="familyModal" role="dialog" aria-modal="true" aria-labelledby="familyHeading">
+    <div class="modal-box family-modal-box">
+        <h2 id="familyHeading">Dein Familienhaushalt</h2>
+        <div class="family-info" id="familyInfo"></div>
+        <section class="family-section">
+            <h3>Familie einladen</h3>
+            <p>Erstelle einen Einladungscode und teile ihn mit den Personen, die deinem Haushalt beitreten sollen.</p>
+            <button type="button" class="add-button" id="familyInviteButton" onclick="createFamilyInvite()">Einladungscode erstellen</button>
+            <div class="family-invite-result" id="familyInviteResult" hidden>
+                <span>Dein Einladungscode</span>
+                <strong id="familyInviteCode"></strong>
+                <button type="button" class="close-button" onclick="navigator.clipboard.writeText(document.getElementById('familyInviteCode').textContent).then(()=>showToast('Code kopiert'))">Code kopieren</button>
+                <small>Der Code ist 7 Tage gültig und kann bis zu fünfmal verwendet werden.</small>
+            </div>
+        </section>
+        <section class="family-section">
+            <h3>Haushalt beitreten</h3>
+            <form id="familyJoinForm">
+                <label for="familyJoinCode">Einladungscode</label>
+                <input id="familyJoinCode" type="text" maxlength="10" minlength="10" placeholder="10-stelliger Code" autocomplete="off" required>
+                <button type="submit" class="add-button" id="familyJoinButton">Haushalt beitreten</button>
+            </form>
+        </section>
+        <div class="modal-actions">
+            <button type="button" class="close-button" onclick="leaveFamily()">Haushalt verlassen</button>
+            <button type="button" class="close-button" onclick="closeFamilyManager()">Fertig</button>
         </div>
     </div>
 </div>
