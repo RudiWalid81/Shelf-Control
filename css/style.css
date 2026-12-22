@@ -2549,3 +2549,11 @@ button.account-settings-trigger:hover {
 .push-days-options button.is-selected { border-color:#6b263d; background:#6b263d; color:#fff; }
 .push-days-options button:disabled { opacity:.48; cursor:not-allowed; }
 .push-days-hint { display:block; margin-top:6px; color:#8a8178; font-size:10px; }
+
+
+/* Uhrzeitauswahl für MHD-Push-Erinnerungen */
+.account-panel .push-time-setting { display:flex; align-items:center; flex-wrap:wrap; gap:7px 10px; padding:4px 12px 12px 48px; }
+.push-time-setting label { flex:1 1 100%; color:#806746; font-size:11px; font-weight:700; }
+.push-time-setting input[type="time"] { width:112px; min-height:36px; padding:5px 9px; border:1px solid #e4d8c8; border-radius:8px; background:#fff; color:#5b4850; font:600 14px inherit; }
+.push-time-setting input:disabled { opacity:.5; }
+.push-time-setting small { color:#8a8178; font-size:10px; }
