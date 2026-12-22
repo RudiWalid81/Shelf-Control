@@ -2604,3 +2604,23 @@ button.account-settings-trigger:hover {
 .demo-banner strong{font-weight:750}
 .demo-banner button{min-height:28px;padding:4px 11px;border:1px solid #c9ad80;border-radius:7px;background:#fffaf2;color:#4b1d2f;font:650 11px var(--sans);cursor:pointer}
 @media(max-width:520px){.demo-entry-button{min-height:56px}.demo-banner{justify-content:space-between;font-size:11px}}
+
+/* Demo-Zugang – feinere Typografie und klare visuelle Hierarchie */
+.demo-entry-button{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr) 24px;align-items:center;gap:13px;min-height:76px;margin:17px 0 0;padding:13px 15px;border:1px solid #e2d2b8;border-radius:11px;background:linear-gradient(112deg,#fbf8f2 0%,#f6efe3 100%);color:var(--wine);text-align:left;box-shadow:0 2px 8px rgba(58,28,39,.035),inset 0 1px 0 rgba(255,255,255,.9);transition:border-color .2s ease,background .2s ease,box-shadow .2s ease,transform .2s ease}
+.demo-entry-button:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:11px 0 0 11px;background:linear-gradient(180deg,#d9b36a,#a77b38);opacity:.85}
+.demo-entry-button:hover{transform:translateY(-1px);border-color:#c8a66e;background:linear-gradient(112deg,#fffdf9 0%,#f3e8d6 100%);box-shadow:0 8px 20px rgba(75,29,47,.09)}
+.demo-entry-button:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.demo-entry-button .demo-entry-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid #ddc9a5;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fffaf0,#eadcc4);color:#87632e;font-family:var(--serif);font-size:21px;box-shadow:0 2px 5px rgba(75,29,47,.06)}
+.demo-entry-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.demo-entry-copy .demo-entry-eyebrow{margin:0;color:#9a7844;font-size:8px;font-weight:750;letter-spacing:.15em;line-height:1.35}
+.demo-entry-copy strong{color:#4b1d2f;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.25}
+.demo-entry-copy small:not(.demo-entry-eyebrow){color:#83766a;font-size:10px;font-weight:450;line-height:1.4}
+.demo-entry-arrow{display:grid;place-items:center;width:25px;height:25px;border:1px solid #dfcfb3;border-radius:50%;color:#886638;font-size:15px;transition:transform .2s ease,background .2s ease}
+.demo-entry-button:hover .demo-entry-arrow{transform:translateX(2px);background:#fffaf1}
+.demo-banner{justify-content:space-between;gap:14px;min-height:54px;padding:8px max(20px,calc((100vw - 1180px)/2));background:linear-gradient(90deg,#f5eddf,#fbf7ef);box-shadow:0 2px 7px rgba(55,29,39,.04)}
+.demo-banner>span{display:flex;align-items:center;gap:8px;line-height:1.45}
+.demo-banner>span strong{font-family:var(--serif);font-size:14px;font-weight:600}
+.demo-banner button{min-height:32px;padding:0 12px;border-color:#d8c39f;background:#fffdf9;transition:background .15s ease,border-color .15s ease}
+.demo-banner button:hover{border-color:#b8893a;background:#f8efdf}
+@media(max-width:520px){.demo-entry-button{grid-template-columns:37px minmax(0,1fr) 22px;gap:10px;min-height:72px;padding:11px 12px}.demo-entry-button .demo-entry-icon{width:36px;height:36px}.demo-entry-copy strong{font-size:16px}.demo-entry-copy small:not(.demo-entry-eyebrow){font-size:9.5px}.demo-banner{align-items:flex-start;gap:8px;padding:9px 12px}.demo-banner>span{flex:1;align-items:flex-start;flex-direction:column;gap:2px}.demo-banner button{flex:0 0 auto;margin-top:1px}}
+@media(prefers-reduced-motion:reduce){.demo-entry-button,.demo-entry-arrow{transition:none}}
