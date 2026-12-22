@@ -118,8 +118,14 @@
                             <span class="push-switch-knob"></span>
                         </button>
                     </div>
-                    <button type="button" class="account-action" onclick="openStorageManager()">Lagerorte verwalten</button>
-                    <button type="button" class="account-action" onclick="openFamilyManager()">Familienmodus</button>
+                    <button type="button" class="account-action" onclick="openStorageManager()">
+                        <svg class="account-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M5 20V8l7-4 7 4v12M8.5 20v-6h7v6M8 9.5h.01M12 9.5h.01M16 9.5h.01"/></svg>
+                        <span>Lagerorte verwalten</span>
+                    </button>
+                    <button type="button" class="account-action" onclick="openFamilyManager()">
+                        <svg class="account-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.3a3.5 3.5 0 0 1 0 6.7M20 20v-1.5a3.5 3.5 0 0 0-2.8-3.4"/></svg>
+                        <span>Familienmodus</span>
+                    </button>
                     <button type="button" class="account-action" onclick="signOut()">Abmelden</button>
                     <button type="button" class="account-action danger" onclick="deleteAccount()">Konto und Daten löschen</button>
                 </div>

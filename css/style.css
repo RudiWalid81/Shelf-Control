@@ -2359,3 +2359,30 @@ button.account-settings-trigger:hover {
     opacity: .55 !important;
     cursor: wait !important;
 }
+
+
+/* Einheitliche Icons für die Account-Menüeinträge */
+.account-panel .account-action {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 11px !important;
+    min-height: 42px !important;
+    padding: 8px 10px !important;
+    border-radius: 9px !important;
+    text-align: left !important;
+}
+.account-panel .account-action-icon {
+    display: block !important;
+    flex: 0 0 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+    fill: none !important;
+    stroke: #947447 !important;
+    stroke-width: 1.65 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+.account-panel .account-action span {
+    flex: 1 1 auto;
+}
