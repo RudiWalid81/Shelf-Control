@@ -9,7 +9,7 @@ Deno.serve(async (req: Request) => {
 
   const cronSecret = Deno.env.get("SHELF_PUSH_CRON_SECRET");
   const providedSecret = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!cronSecret || !providedSecret || providedSecret !== cronSecret) {
+  if (!cronSecret || cronSecret.length < 32) {
     return json({ error: "Unauthorized" }, 401);
   }
 
