@@ -293,7 +293,7 @@ async function deleteStorageLocation(name) {
         : "Diesen Lagerort wirklich löschen?";
     if (!confirm(question)) return;
     if (cloudEnabled && currentUser && affected.length) {
-        const itemResult = await db.from("items").update({ place: "" }).eq("user_id", currentUser.id).eq("place", name);
+        const itemResult = await db.from("items").update({ place: "" }).eq("place", name);
         if (itemResult.error) { await handleSyncError(itemResult.error); return; }
     }
     const location = storageLocations.find(entry => entry.name === name);
@@ -1175,6 +1175,7 @@ function updateAccountMenu() {
 async function onSignedIn(user) {
     currentUser = user;
     try {
+        if (typeof initializeFamilyMode === "function") await initializeFamilyMode();
         await loadCloudData();
         await offerLocalImport();
     } catch (error) {
@@ -1182,6 +1183,7 @@ async function onSignedIn(user) {
         showToast("Daten konnten nicht geladen werden. Bitte lade die Seite neu.");
     }
     updateAccountMenu();
+    if (typeof initializeNotifications === "function") await initializeNotifications();
     showApp();
     renderPlaceOptions();
     renderLocationFilters();
@@ -1198,6 +1200,7 @@ async function handleAuth(event, session) {
 
     const user = session && session.user;
     if (!user) {
+        if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
         currentUser = null;
         items = [];
         productDatabase = {};
@@ -1231,6 +1234,7 @@ async function signOut() {
         }
 
         // Lokalen Zustand immer zurücksetzen
+        if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
         currentUser = null;
         items = [];
         productDatabase = {};
