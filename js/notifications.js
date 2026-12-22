@@ -159,6 +159,33 @@ async function removeCurrentPushSubscriptionOnSignOut() {
     }
 }
 
+async function shelfShowReminderConfirmation(days, activated) {
+    const sortedDays = [...days].sort((a, b) => a - b);
+    const dayLabel = sortedDays.length === 1
+        ? `${sortedDays[0]} Tag`
+        : `${sortedDays.slice(0, -1).join(", ")} und ${sortedDays[sortedDays.length - 1]} Tage`;
+    const title = activated ? "Erinnerung aktiviert" : "Erinnerungen aktualisiert";
+    const body = sortedDays.length === 1
+        ? `Du erhältst eine Benachrichtigung ${dayLabel} vor Ablauf des Mindesthaltbarkeitsdatums.`
+        : `Du erhältst Benachrichtigungen ${dayLabel} vor Ablauf des Mindesthaltbarkeitsdatums.`;
+
+    try {
+        if ("serviceWorker" in navigator && "Notification" in window && Notification.permission === "granted") {
+            const registration = await navigator.serviceWorker.ready;
+            await registration.showNotification(title, {
+                body,
+                tag: "shelf-control-reminder-settings",
+                renotify: false
+            });
+        } else {
+            showToast(`${title}: ${body}`);
+        }
+    } catch (error) {
+        console.warn("Bestätigung der Erinnerung konnte nicht angezeigt werden:", error);
+        showToast(`${title}: ${body}`);
+    }
+}
+
 async function shelfSetPushDay(day) {
     if (![1, 3, 7].includes(day) || !currentUser || !db) return;
     const current = shelfPushPreferences.days_before || [1, 3, 7];
@@ -173,6 +200,7 @@ async function shelfSetPushDay(day) {
         if (error) throw error;
         shelfPushPreferences = { ...shelfPushPreferences, days_before: next };
         shelfUpdatePushToggle();
+        await shelfShowReminderConfirmation(next, next.includes(day));
     } catch (error) {
         console.error("Erinnerungszeitraum speichern:", error);
         showToast("Erinnerungszeitraum konnte nicht gespeichert werden.");
