@@ -1,4 +1,5 @@
 let items = [];
+let demoMode = false;
 let productDatabase = {};
 let storageLocations = [];
 let storageTableReady = true;
@@ -22,6 +23,7 @@ function showToast(message) {
 }
 
 function save() {
+    if (demoMode) return;
     localStorage.setItem("freezerItems", JSON.stringify(items));
     localStorage.setItem("lagerProducts", JSON.stringify(productDatabase));
     localStorage.setItem("storageLocations", JSON.stringify(storageLocations));
@@ -102,6 +104,22 @@ async function getStorageTip() {
     if (!name) {
         showToast("Bitte zuerst einen Produktnamen eingeben.");
         document.getElementById("name").focus();
+        return;
+    }
+    if (demoMode) {
+        const lowerCategory = category.toLocaleLowerCase("de");
+        const preferred = /fleisch|milch|käse|joghurt|pizza|fertig/i.test(name + " " + category)
+            ? "Kühlschrank" : (/gemüse|obst/i.test(lowerCategory) ? "Gemüseschublade" : "Vorratsschrank");
+        const match = storageLocations.find(location => location.name === preferred) || storageLocations[0];
+        panel.hidden = false;
+        title.textContent = match ? "Demo-Vorschlag: " + match.name : "Kein Lagerort vorhanden";
+        reason.textContent = match
+            ? "Beispiel-Einräumtipp für die Vorführung. Im echten Konto erstellt Gemini eine individuelle Empfehlung."
+            : "Lege zuerst einen Lagerort an.";
+        extra.textContent = "Beachte bei echten Lebensmitteln immer die Lagerhinweise auf der Verpackung.";
+        suggestedStorageLocation = match?.name || "";
+        panel.classList.remove("is-loading");
+        apply.hidden = !suggestedStorageLocation;
         return;
     }
     if (!cloudEnabled || !db || !currentUser) {
@@ -945,6 +963,7 @@ async function loadCloudData() {
 }
 
 async function persistItem(op, item) {
+    if (demoMode) return true;
     if (!cloudEnabled) { save(); return true; }
     if (!db || !currentUser) {
         showToast("Nicht angemeldet – bitte erneut anmelden.");
@@ -964,6 +983,7 @@ async function persistItem(op, item) {
 }
 
 async function persistStorageLocation(op, location) {
+    if (demoMode) return true;
     if (!cloudEnabled) { save(); return true; }
     if (!storageTableReady) {
         showToast("Bitte zuerst die SQL-Datei storage_locations.sql in Supabase ausführen.");
@@ -992,6 +1012,7 @@ async function persistStorageLocation(op, location) {
 }
 
 async function persistProduct(barcode) {
+    if (demoMode) return;
     if (!cloudEnabled) { save(); return; }
     const product = productDatabase[barcode];
     if (!product || !currentUser) return;
@@ -1159,10 +1180,12 @@ function showAuthScreen(mode) {
 function showApp() {
     $("authScreen").hidden = true;
     $("appShell").hidden = false;
-    $("accountMenu").hidden = !cloudEnabled;
-    $("storageNote").textContent = cloudEnabled
-        ? "Dein Lager ist in deinem Haushalt gespeichert und auf allen Geräten verfügbar."
-        : "Alle Daten werden lokal in diesem Browser gespeichert.";
+    $("accountMenu").hidden = demoMode || !cloudEnabled;
+    $("storageNote").textContent = demoMode
+        ? "Demo: Änderungen werden nur vorübergehend angezeigt und nicht gespeichert."
+        : (cloudEnabled
+            ? "Dein Lager ist in deinem Haushalt gespeichert und auf allen Geräten verfügbar."
+            : "Alle Daten werden lokal in diesem Browser gespeichert.");
 }
 
 function updateAccountMenu() {
@@ -1342,8 +1365,46 @@ function initAuthForm() {
     });
 }
 
+function startDemoMode() {
+    demoMode = true;
+    currentUser = null;
+    currentFilter = "all";
+    currentPlaceFilter = "all";
+    items = [
+        { id:"demo-item-1", name:"Vollmilch", category:"Sonstiges", amount:2, place:"Kühlschrank", date:"2026-12-23", barcode:"4000400123456" },
+        { id:"demo-item-2", name:"Gouda", category:"Sonstiges", amount:1, place:"Kühlschrank", date:"2026-12-22", barcode:"4000400654321" },
+        { id:"demo-item-3", name:"Tomaten", category:"Gemüse", amount:4, place:"Gemüseschublade", date:"2026-12-28", barcode:"" },
+        { id:"demo-item-4", name:"Penne", category:"Sonstiges", amount:3, place:"Vorratsschrank", date:"2027-06-30", barcode:"" },
+        { id:"demo-item-5", name:"Naturjoghurt", category:"Sonstiges", amount:2, place:"Kühlschrank", date:"2026-12-25", barcode:"" },
+        { id:"demo-item-6", name:"Blattspinat", category:"Gemüse", amount:1, place:"Gefrierfach", date:"2026-12-19", barcode:"" }
+    ];
+    productDatabase = {};
+    storageLocations = ["Gefrierfach","Gemüseschublade","Kühlschrank","Vorratsschrank"].map((name,index)=>({id:"demo-place-"+index,name}));
+    shelfShoppingItems = [
+        {id:"demo-shop-1",product_key:"brot::sonstiges",product_name:"Brot",amount:1,checked:false,source:"manual"},
+        {id:"demo-shop-2",product_key:"eier::sonstiges",product_name:"Eier",amount:1,checked:false,source:"manual"},
+        {id:"demo-shop-3",product_key:"kaffee::sonstiges",product_name:"Kaffee",amount:1,checked:true,source:"manual"}
+    ];
+    shelfStockThresholds = [{product_key:"vollmilch::sonstiges",product_name:"Vollmilch",category:"Sonstiges",min_amount:3}];
+    shelfShoppingReady = true;
+    document.getElementById("demoBanner").hidden = false;
+    showApp();
+    renderPlaceOptions();
+    renderLocationFilters();
+    render();
+    if (typeof shelfRender === "function") shelfRender();
+    if (typeof setShelfView === "function") setShelfView("lager");
+    showToast("Willkommen in der Shelf-Control-Demo!");
+}
+function exitDemoMode() {
+    // Ein Neuladen verwirft den gesamten flüchtigen Demo-Zustand.
+    window.location.reload();
+}
+
 async function initApp() {
     initAuthForm();
+    document.getElementById("startDemoButton")?.addEventListener("click", startDemoMode);
+    document.getElementById("exitDemoButton")?.addEventListener("click", exitDemoMode);
 
     if (!cloudEnabled) {
         loadLocal();
