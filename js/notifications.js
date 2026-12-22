@@ -1,5 +1,5 @@
 /* Shelf Control – Push-Benachrichtigungen im Account-Menü */
-let shelfPushPreferences = { enabled: false, days_before: [1, 3, 7] };
+let shelfPushPreferences = { enabled: false, days_before: [1, 3, 7], reminder_time: "08:00", timezone: "Europe/Berlin" };
 
 function shelfBase64UrlToBytes(value) {
     const padding = "=".repeat((4 - value.length % 4) % 4);
@@ -13,6 +13,8 @@ function shelfUpdatePushToggle() {
     toggle.classList.toggle("is-on", !!shelfPushPreferences.enabled);
     toggle.setAttribute("aria-checked", String(!!shelfPushPreferences.enabled));
     toggle.title = shelfPushPreferences.enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten";
+    const timeInput = document.getElementById("pushReminderTime");
+    if (timeInput) { timeInput.value = shelfPushPreferences.reminder_time || "08:00"; timeInput.disabled = !shelfPushPreferences.enabled; }
     document.querySelectorAll("[data-push-day]").forEach(button => {
         const day = Number(button.dataset.pushDay);
         const selected = (shelfPushPreferences.days_before || []).includes(day);
@@ -28,6 +30,11 @@ async function initializeNotifications() {
         toggle.dataset.bound = "true";
         toggle.addEventListener("click", togglePushNotifications);
     }
+    const timeInput = document.getElementById("pushReminderTime");
+    if (timeInput && !timeInput.dataset.bound) {
+        timeInput.dataset.bound = "true";
+        timeInput.addEventListener("change", shelfSaveReminderTime);
+    }
     document.querySelectorAll("[data-push-day]").forEach(button => {
         if (button.dataset.bound) return;
         button.dataset.bound = "true";
@@ -39,13 +46,13 @@ async function initializeNotifications() {
         return;
     }
     const { data, error } = await db.from("push_preferences")
-        .select("enabled,days_before").eq("user_id", currentUser.id).maybeSingle();
+        .select("enabled,days_before,reminder_time,timezone").eq("user_id", currentUser.id).maybeSingle();
     if (error) {
         console.warn("Push-Einstellungen konnten nicht geladen werden:", error.message);
         showToast("Push-Einstellungen konnten nicht geladen werden.");
         return;
     }
-    shelfPushPreferences = data || { enabled: false, days_before: [1, 3, 7] };
+    shelfPushPreferences = { enabled: false, days_before: [1, 3, 7], reminder_time: "08:00", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin", ...(data || {}) };
     shelfUpdatePushToggle();
 }
 
@@ -55,10 +62,12 @@ async function shelfStorePushPreferences(enabled) {
         user_id: currentUser.id,
         enabled,
         days_before: days,
+        reminder_time: shelfPushPreferences.reminder_time || "08:00",
+        timezone: shelfPushPreferences.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin",
         updated_at: new Date().toISOString()
     }, { onConflict: "user_id" });
     if (error) throw error;
-    shelfPushPreferences = { enabled, days_before: days };
+    shelfPushPreferences = { ...shelfPushPreferences, enabled, days_before: days };
     shelfUpdatePushToggle();
 }
 
@@ -158,7 +167,8 @@ async function shelfSetPushDay(day) {
     try {
         const { error } = await db.from("push_preferences").upsert({
             user_id: currentUser.id, enabled: shelfPushPreferences.enabled,
-            days_before: next, updated_at: new Date().toISOString()
+            days_before: next, reminder_time: shelfPushPreferences.reminder_time || "08:00",
+            timezone: shelfPushPreferences.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin", updated_at: new Date().toISOString()
         }, { onConflict: "user_id" });
         if (error) throw error;
         shelfPushPreferences = { ...shelfPushPreferences, days_before: next };
@@ -167,4 +177,26 @@ async function shelfSetPushDay(day) {
         console.error("Erinnerungszeitraum speichern:", error);
         showToast("Erinnerungszeitraum konnte nicht gespeichert werden.");
     }
+}
+
+async function shelfSaveReminderTime() {
+    const input = document.getElementById("pushReminderTime");
+    if (!input || !currentUser || !db || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.value)) return;
+    const previous = shelfPushPreferences.reminder_time || "08:00";
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
+    input.disabled = true;
+    try {
+        const { error } = await db.from("push_preferences").upsert({
+            user_id: currentUser.id, enabled: shelfPushPreferences.enabled,
+            days_before: shelfPushPreferences.days_before || [1, 3, 7],
+            reminder_time: input.value, timezone, updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+        shelfPushPreferences = { ...shelfPushPreferences, reminder_time: input.value, timezone };
+        showToast("Erinnerungszeit gespeichert.");
+    } catch (error) {
+        console.error("Erinnerungszeit speichern:", error);
+        input.value = previous;
+        showToast("Erinnerungszeit konnte nicht gespeichert werden.");
+    } finally { input.disabled = !shelfPushPreferences.enabled; }
 }
