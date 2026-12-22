@@ -2552,8 +2552,14 @@ button.account-settings-trigger:hover {
 
 
 /* Uhrzeitauswahl für MHD-Push-Erinnerungen */
-.account-panel .push-time-setting { display:flex; align-items:center; flex-wrap:wrap; gap:7px 10px; padding:4px 12px 12px 48px; }
-.push-time-setting label { flex:1 1 100%; color:#806746; font-size:11px; font-weight:700; }
-.push-time-setting input[type="time"] { width:112px; min-height:36px; padding:5px 9px; border:1px solid #e4d8c8; border-radius:8px; background:#fff; color:#5b4850; font:600 14px inherit; }
-.push-time-setting input:disabled { opacity:.5; }
-.push-time-setting small { color:#8a8178; font-size:10px; }
+/* Uhrzeitfeld: auf Desktop und Mobilgeräten gut erreichbar */
+.account-panel .push-time-setting { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:7px; padding:10px 12px 12px 48px; min-width:0; }
+.account-panel .push-time-setting label { display:block; color:#806746; font-size:11px; font-weight:700; }
+.account-panel .push-time-setting input[type="time"] { display:block; width:100%; max-width:180px; min-width:0; min-height:40px; padding:7px 10px; border:1px solid #d9c9b5; border-radius:8px; background:#fff; color:#5b4850; font:600 14px inherit; color-scheme:light; }
+.account-panel .push-time-setting input[type="time"]:focus-visible { outline:2px solid var(--brass); outline-offset:2px; border-color:var(--brass); }
+.account-panel .push-time-setting input:disabled { opacity:.5; }
+.account-panel .push-time-setting small { display:block; color:#8a8178; font-size:10px; line-height:1.4; }
+@media (min-width:721px) {
+  .account-panel { width:300px; }
+  .account-panel .push-time-setting input[type="time"] { max-width:100%; }
+}
