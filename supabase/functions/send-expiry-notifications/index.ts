@@ -73,7 +73,8 @@ Deno.serve(async (req: Request) => {
           timeZone: preference.timezone || "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         }).formatToParts(now);
         const localTime = localParts.find(part => part.type === "hour")?.value + ":" + localParts.find(part => part.type === "minute")?.value;
-        if (localTime !== (preference.reminder_time || "08:00")) continue;
+        const configuredTime = String(preference.reminder_time || "08:00").slice(0, 5);
+        if (localTime !== configuredTime) continue;
         const userSubscriptions = subscriptions.filter((s: any) => s.user_id === userId);
         for (const subscription of userSubscriptions) {
           const { data: existing } = await supabase.from("push_deliveries")
