@@ -1,4 +1,4 @@
-const CACHE_NAME = "shelf-control-v3";
+const CACHE_NAME = "shelf-control-v4";
 const APP_SHELL = ["./","./index.html","./manifest.json","./css/style.css","./js/config.js","./js/app.js","./js/shopping.js","./js/recipes.js","./icons/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -21,5 +21,34 @@ self.addEventListener("fetch", event => {
       return response;
     }).catch(() => cached);
     return cached || network;
+  }));
+});
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = payload.title || "Shelf Control – MHD-Erinnerung";
+  const options = {
+    body: payload.body || "Ein Lebensmittel läuft bald ab.",
+    icon: "./icons/icon.svg",
+    badge: "./icons/icon.svg",
+    tag: payload.tag || "shelf-control-expiry",
+    data: { url: payload.url || "./" },
+    renotify: false
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./", self.location.origin).href;
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        client.navigate(target);
+        return client.focus();
+      }
+    }
+    return clients.openWindow(target);
   }));
 });
