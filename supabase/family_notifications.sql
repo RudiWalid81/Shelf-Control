@@ -360,3 +360,9 @@ as $$
 $$;
 revoke all on function public.get_push_secrets() from public, anon, authenticated;
 grant execute on function public.get_push_secrets() to service_role;
+
+-- Edge Function nutzt service_role für den täglichen Versand. Explizite Rechte
+-- sind nötig, weil die Projekt-Standardrechte für diese Tabellen eingeschränkt sind.
+grant select on public.items, public.household_members, public.push_preferences, public.push_subscriptions to service_role;
+grant select, insert, delete on public.push_deliveries to service_role;
+grant delete on public.push_subscriptions to service_role;
