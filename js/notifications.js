@@ -173,3 +173,19 @@ async function disablePushNotifications() {
         shelfSetPushStatus(error.message || "Push konnte nicht deaktiviert werden.", true);
     }
 }
+
+
+async function removeCurrentPushSubscriptionOnSignOut() {
+    if (!currentUser || !db || !("serviceWorker" in navigator)) return;
+    try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = registration ? await registration.pushManager.getSubscription() : null;
+        if (!subscription) return;
+        const { error } = await db.from("push_subscriptions").delete()
+            .eq("user_id", currentUser.id).eq("endpoint", subscription.endpoint);
+        if (error) console.warn("Push-Abo konnte nicht vom Konto getrennt werden:", error.message);
+        await subscription.unsubscribe();
+    } catch (error) {
+        console.warn("Push-Abmeldung:", error);
+    }
+}
