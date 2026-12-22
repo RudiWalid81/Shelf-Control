@@ -270,7 +270,7 @@ async function renameStorageLocation(oldName) {
     if (!location) return;
     const affected = items.filter(item => item.place === oldName);
     if (cloudEnabled && currentUser) {
-        const itemResult = await db.from("items").update({ place: name }).eq("user_id", currentUser.id).eq("place", oldName);
+        const itemResult = await db.from("items").update({ place: name }).eq("place", oldName);
         if (itemResult.error) { await handleSyncError(itemResult.error); return; }
     }
     if (!await persistStorageLocation("update", { ...location, name })) return;
