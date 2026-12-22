@@ -2167,3 +2167,27 @@ button.account-settings-trigger:hover {
 @media (max-width: 640px) {
     .settings-panel { right: -48px; }
 }
+
+
+/* Direkter Push-Schalter am Zahnrad – kein Dropdown */
+.settings-menu { position: static; display: inline-flex; }
+.settings-menu > summary { list-style: none; cursor: pointer; }
+.settings-menu > summary::-webkit-details-marker { display: none; }
+.settings-menu > summary::marker { content: ""; }
+.settings-menu .settings-panel { display: none !important; }
+.settings-menu[open] > summary { background: rgba(255,255,255,.09) !important; }
+.settings-menu > summary.push-enabled {
+    background: rgba(217,179,106,.22) !important;
+    border-color: #f0d39a !important;
+    color: #f0d39a !important;
+}
+.settings-menu > summary.push-enabled::after {
+    content: "";
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin: 0 0 0 27px;
+    border: 1px solid #351522;
+    border-radius: 50%;
+    background: #9ac28d;
+}
