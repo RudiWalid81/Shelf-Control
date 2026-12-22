@@ -2386,3 +2386,31 @@ button.account-settings-trigger:hover {
 .account-panel .account-action span {
     flex: 1 1 auto;
 }
+
+
+/* Account-Menü: Icons bewusst klein und unaufdringlich halten */
+.account-panel .account-action {
+    gap: 9px !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 6px 9px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+}
+.account-panel .account-action > svg.account-action-icon {
+    display: block !important;
+    flex: 0 0 14px !important;
+    width: 14px !important;
+    min-width: 14px !important;
+    max-width: 14px !important;
+    height: 14px !important;
+    min-height: 14px !important;
+    max-height: 14px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    stroke-width: 1.55 !important;
+}
+.account-panel .account-action > span {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+}
