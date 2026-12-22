@@ -291,3 +291,52 @@ grant select, insert, update, delete on public.push_subscriptions, public.push_p
 create index if not exists household_members_user_idx on public.household_members(user_id);
 create index if not exists push_subscriptions_user_idx on public.push_subscriptions(user_id);
 create index if not exists push_deliveries_due_idx on public.push_deliveries(user_id, best_before);
+
+
+-- Push delivery muss pro Gerät protokolliert werden, damit jedes angemeldete
+-- Gerät eines Familienmitglieds dieselbe Erinnerung erhalten kann.
+alter table public.push_deliveries
+  add column if not exists subscription_id uuid references public.push_subscriptions(id) on delete cascade;
+alter table public.push_deliveries
+  drop constraint if exists push_deliveries_user_id_item_id_best_before_days_before_key;
+create unique index if not exists push_deliveries_subscription_item_day_uidx
+  on public.push_deliveries(subscription_id, item_id, best_before, days_before);
+
+-- Artikel und Lagerorte werden für die Live-Synchronisierung veröffentlicht.
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'items') then
+    alter publication supabase_realtime add table public.items;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'storage_locations') then
+    alter publication supabase_realtime add table public.storage_locations;
+  end if;
+end $$;
+
+-- Die folgenden beiden Vault-Secrets werden separat und niemals im Git-Repository
+-- angelegt: shelf_control_vapid_private_key und shelf_control_push_cron_secret.
+-- Danach den täglichen Cron-Aufruf aktivieren (07:00 UTC).
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+do $$
+begin
+  if not exists (select 1 from cron.job where jobname = 'shelf-control-expiry-push') then
+    perform cron.schedule(
+      'shelf-control-expiry-push',
+      '0 7 * * *',
+      $job$
+        select net.http_post(
+          url := 'https://zadkymjlwukwpxowduyz.supabase.co/functions/v1/send-expiry-notifications',
+          headers := jsonb_build_object(
+            'Content-Type', 'application/json',
+            'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_push_cron_secret'),
+            'x-vapid-public-key', 'BDFW4xpYPCFPD6o1FIByL4XXspkb7Wlz1FWhW6Wn_wjWoYmUBQEFeTTtAvq_adQ8U8w3p9B7-iVkSjT8u62inUQ',
+            'x-vapid-private-key', (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_vapid_private_key')
+          ),
+          body := '{}'::jsonb
+        );
+      $job$
+    );
+  end if;
+end $$;
