@@ -81,6 +81,8 @@ function shelfRenderFamilyInfo() {
     note.className = "helper-text";
     note.textContent = "Artikel und Lagerorte werden innerhalb dieses Haushalts gemeinsam genutzt und live synchronisiert.";
     info.append(name, count, note);
+    const leaveButton = document.querySelector("#familyModal .modal-actions button[onclick=\"leaveFamily()\"]");
+    if (leaveButton) leaveButton.hidden = Number(shelfFamily.memberCount) <= 1;
 }
 
 async function createFamilyInvite() {
