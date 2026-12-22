@@ -99,6 +99,9 @@
         <div class="masthead-right">
             <p class="page-count"><span id="headerCount">0</span> Artikel im Lager</p>
 
+            <button type="button" class="account-settings-trigger" onclick="openNotificationSettings()" aria-label="Benachrichtigungseinstellungen" title="Benachrichtigungseinstellungen">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.2l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.6-2.8 1.1-.9a7.5 7.5 0 0 1 0-2l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.2l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.6 2.8-1.1.9a7.5 7.5 0 0 1 0 2Z"/></svg>
+            </button>
             <details class="account" id="accountMenu" hidden>
                 <summary aria-label="Konto-Menü">
                     <span class="avatar" id="accountInitial" aria-hidden="true">?</span>
@@ -108,7 +111,6 @@
                     <p class="account-line">Angemeldet als<br><strong id="accountEmailFull"></strong></p>
                     <button type="button" class="account-action" onclick="openStorageManager()">Lagerorte verwalten</button>
                     <button type="button" class="account-action" onclick="openFamilyManager()">Familienmodus</button>
-                    <button type="button" class="account-action" onclick="openNotificationSettings()">Benachrichtigungen</button>
                     <button type="button" class="account-action" onclick="signOut()">Abmelden</button>
                     <button type="button" class="account-action danger" onclick="deleteAccount()">Konto und Daten löschen</button>
                 </div>
