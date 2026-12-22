@@ -330,9 +330,7 @@ begin
           url := 'https://zadkymjlwukwpxowduyz.supabase.co/functions/v1/send-expiry-notifications',
           headers := jsonb_build_object(
             'Content-Type', 'application/json',
-            'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_push_cron_secret'),
-            'x-vapid-public-key', 'BDFW4xpYPCFPD6o1FIByL4XXspkb7Wlz1FWhW6Wn_wjWoYmUBQEFeTTtAvq_adQ8U8w3p9B7-iVkSjT8u62inUQ',
-            'x-vapid-private-key', (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_vapid_private_key')
+            'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_push_cron_secret')
           ),
           body := '{}'::jsonb
         );
@@ -340,3 +338,24 @@ begin
     );
   end if;
 end $$;
+
+
+-- Nur die Edge Function mit service_role darf die geheimen Push-Schlüssel lesen.
+create or replace function public.get_push_secrets()
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'vapid_private_key',
+      (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_vapid_private_key'),
+    'cron_secret_hash',
+      encode(extensions.digest(
+        (select decrypted_secret from vault.decrypted_secrets where name = 'shelf_control_push_cron_secret'),
+        'sha256'
+      ), 'hex')
+  );
+$$;
+revoke all on function public.get_push_secrets() from public, anon, authenticated;
+grant execute on function public.get_push_secrets() to service_role;
