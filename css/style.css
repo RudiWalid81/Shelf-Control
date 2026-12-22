@@ -2414,3 +2414,128 @@ button.account-settings-trigger:hover {
     font-size: 12px !important;
     line-height: 1.25 !important;
 }
+
+
+/* Mobile polish: compact header, full-width navigation and comfortable controls */
+@media (max-width: 720px) {
+    .masthead-inner:first-child {
+        gap: 10px;
+    }
+    .brand {
+        min-width: 0;
+        gap: 10px;
+    }
+    .brand > div {
+        min-width: 0;
+    }
+    .logo {
+        font-size: clamp(20px, 5.8vw, 24px);
+        white-space: nowrap;
+    }
+    .subtitle {
+        font-size: 12px;
+    }
+    .masthead-right {
+        flex: 0 0 auto;
+        gap: 7px;
+    }
+    .account-panel {
+        width: min(280px, calc(100vw - 24px));
+        right: 0;
+        max-height: min(72vh, 560px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .primary-nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3px;
+        min-height: 52px;
+        overflow: visible;
+    }
+    .primary-nav-link {
+        min-width: 0;
+        padding: 0 3px;
+        gap: 5px;
+        font-size: clamp(10.5px, 2.9vw, 12px);
+        white-space: nowrap;
+    }
+    .primary-nav-icon {
+        width: 19px;
+        height: 19px;
+        flex: 0 0 19px;
+        font-size: 11px;
+    }
+    .workspace {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .card-head {
+        gap: 10px;
+    }
+    .toolbar {
+        align-items: stretch;
+    }
+    .search-wrap {
+        flex-basis: 100%;
+        width: 100%;
+    }
+    .item {
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+    .qty-control {
+        min-height: 40px;
+    }
+    .qty-btn {
+        min-width: 38px;
+    }
+    .modal {
+        align-items: flex-start;
+        padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+    .modal-box {
+        margin: auto 0;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        padding: 20px;
+        overscroll-behavior: contain;
+    }
+    .account-panel button.push-switch {
+        height: 32px !important;
+        min-height: 32px !important;
+    }
+    .account-panel button.push-switch .push-switch-knob {
+        width: 24px !important;
+        height: 24px !important;
+    }
+    .account-panel button.push-switch.is-on .push-switch-knob {
+        transform: translateX(16px) !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .masthead-inner:first-child {
+        flex-wrap: wrap;
+        padding-top: 14px;
+        padding-bottom: 12px;
+    }
+    .masthead-right {
+        margin-left: auto;
+    }
+    .workspace {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+    .card-head {
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+    .primary-nav-link {
+        gap: 4px;
+        font-size: 10.5px;
+    }
+    .account-panel {
+        right: 0;
+    }
+}
