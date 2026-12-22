@@ -20,6 +20,7 @@ function shelfProductGroups() {
     return [...groups.values()].sort((a,b) => a.product_name.localeCompare(b.product_name, "de"));
 }
 function shelfSaveLocal() {
+    if (demoMode) return;
     localStorage.setItem("shelfShoppingItems", JSON.stringify(shelfShoppingItems));
     localStorage.setItem("shelfStockThresholds", JSON.stringify(shelfStockThresholds));
 }
@@ -104,6 +105,7 @@ function shelfRenderThresholds() {
     });
 }
 async function shelfLoadCloud() {
+    if (demoMode) { shelfShoppingReady = true; shelfRender(); await shelfSyncAutomation(); return; }
     if (!cloudEnabled || !db || !currentUser) { shelfLoadLocal(); shelfRender(); await shelfSyncAutomation(); return; }
     shelfShoppingReady = false; shelfRender();
     const [shoppingResult, thresholdResult] = await Promise.all([
@@ -120,7 +122,7 @@ async function shelfLoadCloud() {
     shelfShoppingReady = true; shelfRender(); await shelfSyncAutomation();
 }
 async function shelfUpsertShopping(entry) {
-    if (!cloudEnabled) {
+    if (demoMode || !cloudEnabled) {
         const index = shelfShoppingItems.findIndex(x => x.product_key === entry.product_key);
         if (index >= 0) shelfShoppingItems[index] = { ...shelfShoppingItems[index], ...entry };
         else shelfShoppingItems.push({ id:crypto.randomUUID(), checked:false, ...entry });
@@ -149,7 +151,7 @@ async function shelfSyncAutomation() {
             });
         } else if (existing && existing.source === "automatic") await shelfDeleteShopping(existing.id, false);
     }
-    if (!cloudEnabled) shelfSaveLocal();
+    if (!cloudEnabled && !demoMode) shelfSaveLocal();
     shelfRender();
 }
 async function shelfAddManualItem(event) {
@@ -168,7 +170,7 @@ async function shelfSaveThreshold(event) {
     const group = shelfProductGroups().find(x => x.product_key === key);
     if (!group || !Number.isInteger(amount) || amount < 1 || amount > 999) { showToast("Bitte Produkt und einen gültigen Mindestbestand auswählen."); return; }
     const payload = { product_key:key, product_name:group.product_name, category:group.category, min_amount:amount };
-    if (cloudEnabled) {
+    if (cloudEnabled && !demoMode) {
         const { data, error } = await db.from("stock_thresholds").upsert({ ...payload, user_id:currentUser.id }, { onConflict:"user_id,product_key" }).select("*").single();
         if (error) { console.error(error); showToast("Mindestbestand konnte nicht gespeichert werden."); return; }
         const index = shelfStockThresholds.findIndex(x => x.product_key === key);
@@ -182,12 +184,12 @@ async function shelfSaveThreshold(event) {
 }
 async function shelfDeleteShopping(id, showMessage=true) {
     const entry = shelfShoppingItems.find(x => x.id === id); if (!entry) return;
-    if (cloudEnabled) {
+    if (cloudEnabled && !demoMode) {
         const { error } = await db.from("shopping_list").delete().eq("id", id);
         if (error) { console.error(error); showToast("Eintrag konnte nicht entfernt werden."); return; }
     }
     shelfShoppingItems = shelfShoppingItems.filter(x => x.id !== id);
-    if (!cloudEnabled) shelfSaveLocal();
+    if (!cloudEnabled && !demoMode) shelfSaveLocal();
     shelfRender(); if (showMessage) showToast("Eintrag entfernt");
 }
 async function shelfShoppingListChange(event) {
@@ -195,11 +197,11 @@ async function shelfShoppingListChange(event) {
     if (!checkbox.matches('input[type="checkbox"][data-id]')) return;
     const id = checkbox.dataset.id, checked = checkbox.checked;
     const entry = shelfShoppingItems.find(x => x.id === id); if (!entry) return;
-    if (cloudEnabled) {
+    if (cloudEnabled && !demoMode) {
         const { error } = await db.from("shopping_list").update({ checked, updated_at:new Date().toISOString() }).eq("id", id);
         if (error) { checkbox.checked = !checked; showToast("Änderung konnte nicht gespeichert werden."); return; }
     }
-    entry.checked = checked; if (!cloudEnabled) shelfSaveLocal(); shelfRender();
+    entry.checked = checked; if (!cloudEnabled && !demoMode) shelfSaveLocal(); shelfRender();
 }
 function shelfShoppingListClick(event) {
     const button = event.target.closest("button[data-id]");
@@ -208,14 +210,14 @@ function shelfShoppingListClick(event) {
 async function shelfThresholdListClick(event) {
     const button = event.target.closest("button[data-key]"); if (!button) return;
     const key = button.dataset.key;
-    if (cloudEnabled) {
+    if (cloudEnabled && !demoMode) {
         const { error } = await db.from("stock_thresholds").delete().eq("product_key", key);
         if (error) { console.error(error); showToast("Mindestbestand konnte nicht entfernt werden."); return; }
     }
     shelfStockThresholds = shelfStockThresholds.filter(x => x.product_key !== key);
     const autoEntry = shelfShoppingItems.find(x => x.product_key === key && x.source === "automatic");
     if (autoEntry) await shelfDeleteShopping(autoEntry.id, false);
-    if (!cloudEnabled) shelfSaveLocal();
+    if (!cloudEnabled && !demoMode) shelfSaveLocal();
     shelfRender(); showToast("Mindestbestand entfernt");
 }
 const shelfOriginalPersistItem = persistItem;
@@ -232,12 +234,12 @@ onSignedIn = async function(user) {
 const shelfOriginalRender = render;
 render = function() { shelfOriginalRender(); shelfRender(); };
 const shelfOriginalSave = save;
-save = function() { shelfOriginalSave(); if (typeof shelfShoppingItems !== "undefined" && !cloudEnabled) shelfSaveLocal(); };
+save = function() { shelfOriginalSave(); if (typeof shelfShoppingItems !== "undefined" && !cloudEnabled && !demoMode) shelfSaveLocal(); };
 
 // No in-app install button: installation remains available through the browser menu.
 shelfBuildUI();
 shelfSetupInstall();
-if (!cloudEnabled) {
+if (demoMode || !cloudEnabled) {
     shelfLoadLocal();
     shelfSyncAutomation();
 }
