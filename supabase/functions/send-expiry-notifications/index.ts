@@ -7,8 +7,7 @@ const json = (body: unknown, status = 200) =>
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const cronSecret = Deno.env.get("SHELF_PUSH_CRON_SECRET");
-  const providedSecret = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const cronSecret = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!cronSecret || cronSecret.length < 32) {
     return json({ error: "Unauthorized" }, 401);
   }
