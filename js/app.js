@@ -1161,7 +1161,7 @@ function showApp() {
     $("appShell").hidden = false;
     $("accountMenu").hidden = !cloudEnabled;
     $("storageNote").textContent = cloudEnabled
-        ? "Dein Lager ist in deinem Konto gespeichert und auf allen Geräten verfügbar."
+        ? "Dein Lager ist in deinem Haushalt gespeichert und auf allen Geräten verfügbar."
         : "Alle Daten werden lokal in diesem Browser gespeichert.";
 }
 
@@ -1215,6 +1215,7 @@ async function handleAuth(event, session) {
 
 async function signOut() {
     $("accountMenu").open = false;
+    if (typeof removeCurrentPushSubscriptionOnSignOut === "function") await removeCurrentPushSubscriptionOnSignOut();
     if (typeof stopFamilyRealtime === "function") stopFamilyRealtime();
 
     try {
