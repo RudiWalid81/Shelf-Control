@@ -234,45 +234,7 @@ render = function() { shelfOriginalRender(); shelfRender(); };
 const shelfOriginalSave = save;
 save = function() { shelfOriginalSave(); if (typeof shelfShoppingItems !== "undefined" && !cloudEnabled) shelfSaveLocal(); };
 
-function shelfIsAppInstalled() {
-    return window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        window.navigator.standalone === true;
-}
-
-function shelfUpdateInstallButton() {
-    const button = $("installAppButton");
-    if (button && shelfIsAppInstalled()) button.hidden = true;
-}
-
-function shelfSetupInstall() {
-    const right = document.querySelector(".masthead-right");
-    if (!right || $("installAppButton")) return;
-    const button = document.createElement("button");
-    button.type = "button"; button.id = "installAppButton"; button.className = "install-app-button";
-    button.textContent = "App installieren";
-    button.hidden = shelfIsAppInstalled();
-    button.addEventListener("click", async () => {
-        if (shelfInstallPrompt) {
-            shelfInstallPrompt.prompt();
-            const choice = await shelfInstallPrompt.userChoice;
-            shelfInstallPrompt = null; button.hidden = true;
-            if (choice && choice.outcome === "accepted") showToast("Installation gestartet");
-        } else alert("Android/Chrome: Browser-Menü ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“. iPhone: Teilen → „Zum Home-Bildschirm“.");
-    });
-    right.insertBefore(button, right.firstChild);
-}
-window.addEventListener("beforeinstallprompt", event => {
-    event.preventDefault(); shelfInstallPrompt = event;
-    const button = $("installAppButton"); if (button) button.hidden = shelfIsAppInstalled();
-});
-window.addEventListener("appinstalled", () => {
-    shelfInstallPrompt = null; const button = $("installAppButton");
-    if (button) button.hidden = true;
-    showToast("Shelf Control wurde installiert");
-});
-document.addEventListener("visibilitychange", shelfUpdateInstallButton);
-window.addEventListener("pageshow", shelfUpdateInstallButton);
+// No in-app install button: installation remains available through the browser menu.
 shelfBuildUI();
 shelfSetupInstall();
 if (!cloudEnabled) {
