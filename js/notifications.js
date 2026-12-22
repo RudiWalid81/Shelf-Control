@@ -13,6 +13,13 @@ function shelfUpdatePushToggle() {
     toggle.classList.toggle("is-on", !!shelfPushPreferences.enabled);
     toggle.setAttribute("aria-checked", String(!!shelfPushPreferences.enabled));
     toggle.title = shelfPushPreferences.enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten";
+    document.querySelectorAll("[data-push-day]").forEach(button => {
+        const day = Number(button.dataset.pushDay);
+        const selected = (shelfPushPreferences.days_before || []).includes(day);
+        button.classList.toggle("is-selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
+        button.disabled = !shelfPushPreferences.enabled;
+    });
 }
 
 async function initializeNotifications() {
@@ -21,6 +28,11 @@ async function initializeNotifications() {
         toggle.dataset.bound = "true";
         toggle.addEventListener("click", togglePushNotifications);
     }
+    document.querySelectorAll("[data-push-day]").forEach(button => {
+        if (button.dataset.bound) return;
+        button.dataset.bound = "true";
+        button.addEventListener("click", () => shelfSetPushDay(Number(button.dataset.pushDay)));
+    });
     if (!cloudEnabled || !db || !currentUser) {
         shelfPushPreferences = { enabled: false, days_before: [1, 3, 7] };
         shelfUpdatePushToggle();
@@ -135,5 +147,24 @@ async function removeCurrentPushSubscriptionOnSignOut() {
         await subscription.unsubscribe();
     } catch (error) {
         console.warn("Push-Abmeldung:", error);
+    }
+}
+
+async function shelfSetPushDay(day) {
+    if (![1, 3, 7].includes(day) || !currentUser || !db) return;
+    const current = shelfPushPreferences.days_before || [1, 3, 7];
+    const next = current.includes(day) ? current.filter(value => value !== day) : [...current, day].sort((a, b) => a - b);
+    if (!next.length) { showToast("Wähle mindestens einen Erinnerungszeitpunkt."); return; }
+    try {
+        const { error } = await db.from("push_preferences").upsert({
+            user_id: currentUser.id, enabled: shelfPushPreferences.enabled,
+            days_before: next, updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+        shelfPushPreferences = { ...shelfPushPreferences, days_before: next };
+        shelfUpdatePushToggle();
+    } catch (error) {
+        console.error("Erinnerungszeitraum speichern:", error);
+        showToast("Erinnerungszeitraum konnte nicht gespeichert werden.");
     }
 }
