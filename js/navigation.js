@@ -39,6 +39,7 @@
             if (!button) return;
             setView(button.dataset.view);
         });
+        window.setShelfView = setView;
         setView("lager");
     }
 
