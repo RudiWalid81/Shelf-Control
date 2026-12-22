@@ -2063,3 +2063,37 @@ button {
     outline: 2px solid var(--brass-light);
     outline-offset: 3px;
 }
+
+
+/* Sichtbares Zahnrad neben dem Konto – unabhängig von allgemeinen Button-Regeln */
+button.account-settings-trigger,
+.masthead-right > button.account-settings-trigger {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid rgba(217,179,106,.65) !important;
+    border-radius: 50% !important;
+    background: rgba(255,255,255,.09) !important;
+    color: #f0d39a !important;
+    box-shadow: none !important;
+}
+button.account-settings-trigger svg {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+}
+button.account-settings-trigger:hover {
+    background: rgba(255,255,255,.18) !important;
+    border-color: #f0d39a !important;
+}
