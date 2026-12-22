@@ -57,6 +57,38 @@
         if (/^(zeige )?(alle artikel|alles im lager)$/.test(command)) {
             setShelfView("lager"); setFilter("all"); el("search").value = ""; render(); say("Ich zeige alle Artikel."); return;
         }
+        if (/^(öffne|oeffne) (die )?lagerortverwaltung$/.test(command)) { openStorageManager(); say("Die Lagerortverwaltung ist geöffnet."); return; }
+        if (/^(öffne|oeffne) (den )?familienmodus$/.test(command)) { openFamilyManager(); say("Der Familienmodus ist geöffnet."); return; }
+        if (/^(öffne|oeffne) (die )?einstellungen$/.test(command)) { el("accountMenu").open = true; say("Deine Einstellungen sind geöffnet."); return; }
+        if (/^(erstelle|generiere) (rezeptideen|rezepte)$/.test(command)) {
+            setShelfView("recipes"); el("recipeGenerate").click(); say("Ich erstelle Rezeptideen aus deinem Lager."); return;
+        }
+        let tip = raw.match(/^(?:erstelle|gib mir) (?:einen )?einräumtipp für (.+)$/i);
+        if (tip) {
+            setShelfView("lager"); el("name").value = tip[1].trim(); getStorageTip(); say("Ich hole einen Einräumtipp für " + tip[1] + "."); return;
+        }
+        if (/^(wie viele|wieviele) artikel habe ich( im lager)?$/.test(command)) {
+            const count = items.length; say("Du hast " + count + (count === 1 ? " Artikel" : " Artikel") + " im Lager."); return;
+        }
+        let shoppingDone = raw.match(/^(?:hake|markiere) (.+?) (?:auf der einkaufsliste )?(?:als erledigt|ab)$/i);
+        if (shoppingDone) {
+            const found = shelfShoppingItems.filter(entry => clean(entry.product_name) === clean(shoppingDone[1]) && !entry.checked);
+            if (found.length !== 1) { say(found.length ? "Diesen Eintrag gibt es mehrfach." : "Der offene Eintrag wurde nicht gefunden."); return; }
+            const entry = found[0];
+            if (cloudEnabled) {
+                const result = await db.from("shopping_list").update({ checked: true, updated_at: new Date().toISOString() }).eq("id", entry.id);
+                if (result.error) { say("Der Eintrag konnte nicht abgehakt werden."); return; }
+            }
+            entry.checked = true; if (!cloudEnabled) shelfSaveLocal();
+            shelfRender(); setShelfView("shopping"); say(entry.product_name + " ist abgehakt."); return;
+        }
+        let shoppingRemove = raw.match(/^(?:entferne|lösche|loesche) (.+?) von der einkaufsliste$/i);
+        if (shoppingRemove) {
+            const found = shelfShoppingItems.filter(entry => clean(entry.product_name) === clean(shoppingRemove[1]));
+            if (found.length !== 1) { say(found.length ? "Diesen Eintrag gibt es mehrfach." : "Der Eintrag wurde nicht gefunden."); return; }
+            if (!confirm("Soll " + found[0].product_name + " von der Einkaufsliste entfernt werden?")) { say("Entfernen abgebrochen."); return; }
+            await shelfDeleteShopping(found[0].id); setShelfView("shopping"); say("Der Eintrag wurde entfernt."); return;
+        }
         let m = raw.match(/^(?:suche nach|suche)\s+(.+)$/i);
         if (m) {
             setShelfView("lager"); setFilter("all"); el("search").value = m[1].trim(); render();
