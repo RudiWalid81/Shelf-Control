@@ -49,6 +49,7 @@ function stopFamilyRealtime() {
 }
 
 async function openFamilyManager() {
+    if (typeof demoMode !== "undefined" && demoMode) { showToast("Der Familienmodus ist nur mit einem Konto verfügbar."); return; }
     if (!cloudEnabled || !db || !currentUser) {
         showToast("Der Familienmodus benötigt ein angemeldetes Konto.");
         return;

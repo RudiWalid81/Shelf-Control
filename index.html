@@ -71,6 +71,7 @@
                 <div class="auth-message" id="authMessage" role="alert" hidden></div>
 
                 <button class="add-button" type="submit" id="authSubmit">Anmelden</button>
+                <button class="demo-entry-button" type="button" id="startDemoButton"><span aria-hidden="true">✦</span><span class="demo-entry-copy"><strong>Demo ausprobieren</strong><small>Ohne Registrierung · Änderungen werden nicht gespeichert</small></span></button>
 
                 <div class="auth-links">
                     <button type="button" class="link-button" id="authForgot" onclick="setAuthMode('forgot')">Passwort vergessen?</button>
@@ -84,6 +85,7 @@
 </section>
 
 <div id="appShell" hidden>
+<div class="demo-banner" id="demoBanner" hidden><span><strong>Demo-Modus</strong> · Änderungen werden nicht gespeichert. Push und Familienmodus benötigen ein Konto.</span><button type="button" id="exitDemoButton">Demo beenden</button></div>
 
 <header class="masthead">
     <div class="masthead-inner">

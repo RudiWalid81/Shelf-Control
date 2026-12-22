@@ -75,11 +75,11 @@
             const found = shelfShoppingItems.filter(entry => clean(entry.product_name) === clean(shoppingDone[1]) && !entry.checked);
             if (found.length !== 1) { say(found.length ? "Diesen Eintrag gibt es mehrfach." : "Der offene Eintrag wurde nicht gefunden."); return; }
             const entry = found[0];
-            if (cloudEnabled) {
+            if (cloudEnabled && !demoMode) {
                 const result = await db.from("shopping_list").update({ checked: true, updated_at: new Date().toISOString() }).eq("id", entry.id);
                 if (result.error) { say("Der Eintrag konnte nicht abgehakt werden."); return; }
             }
-            entry.checked = true; if (!cloudEnabled) shelfSaveLocal();
+            entry.checked = true; if (!cloudEnabled && !demoMode) shelfSaveLocal();
             shelfRender(); setShelfView("shopping"); say(entry.product_name + " ist abgehakt."); return;
         }
         let shoppingRemove = raw.match(/^(?:entferne|lösche|loesche) (.+?) von der einkaufsliste$/i);

@@ -25,6 +25,7 @@ function shelfUpdatePushToggle() {
 }
 
 async function initializeNotifications() {
+    if (typeof demoMode !== "undefined" && demoMode) return;
     const toggle = document.getElementById("pushNotificationsToggle");
     if (toggle && !toggle.dataset.bound) {
         toggle.dataset.bound = "true";

@@ -2591,3 +2591,16 @@ button.account-settings-trigger:hover {
 .voice-privacy{display:block;color:#968a80;font-size:10.5px;line-height:1.5}
 @media(max-width:720px){.voice-control{right:14px;bottom:max(14px,env(safe-area-inset-bottom));gap:10px}.voice-launch{min-height:49px;padding:0 17px;font-size:12px}.voice-panel{width:min(360px,calc(100vw - 28px));max-height:min(65vh,560px);overflow:auto;padding:18px;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.voice-panel,.voice-launch,.voice-listen{animation:none;transition:none}}
+
+/* Jury-Demo – flüchtiger, nicht speichernder Testmodus */
+.demo-entry-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin:16px 0 0;padding:10px 15px;border:1px solid #d5bd98;border-radius:12px;background:linear-gradient(135deg,#fbf7ef,#f4eadb);color:#4b1d2f;text-align:left;cursor:pointer;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.demo-entry-button:hover{background:#f2e5d2;transform:translateY(-1px);box-shadow:0 5px 16px rgba(75,29,47,.08)}
+.demo-entry-button>span:first-child{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:9px;background:#eadcc5;color:#8a6738;font-size:18px}
+.demo-entry-copy{display:flex;flex-direction:column;gap:3px}
+.demo-entry-copy strong{font-size:13px;font-weight:700}
+.demo-entry-copy small{color:#85786b;font-size:10.5px;font-weight:450}
+.demo-banner{position:relative;z-index:90;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid #ddc9a8;background:#f4eadb;color:#4b1d2f;font:12px var(--sans)}
+.demo-banner[hidden]{display:none}
+.demo-banner strong{font-weight:750}
+.demo-banner button{min-height:28px;padding:4px 11px;border:1px solid #c9ad80;border-radius:7px;background:#fffaf2;color:#4b1d2f;font:650 11px var(--sans);cursor:pointer}
+@media(max-width:520px){.demo-entry-button{min-height:56px}.demo-banner{justify-content:space-between;font-size:11px}}
