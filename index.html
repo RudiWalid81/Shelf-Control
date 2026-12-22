@@ -21,6 +21,7 @@
     <script src="js/app.js" defer></script>
     <script src="js/shopping.js" defer></script>
     <script src="js/recipes.js" defer></script>
+    <script src="js/navigation.js" defer></script>
 </head>
 <body>
 
@@ -113,6 +114,23 @@
                 </div>
             </details>
         </div>
+    </div>
+
+    <div class="masthead-inner primary-nav-wrap">
+        <nav class="primary-nav" id="primaryNav" aria-label="Hauptnavigation">
+            <button type="button" class="primary-nav-link active" data-view="lager" aria-current="page">
+                <span class="primary-nav-icon" aria-hidden="true">▤</span>
+                <span>Lager</span>
+            </button>
+            <button type="button" class="primary-nav-link" data-view="shopping">
+                <span class="primary-nav-icon" aria-hidden="true">☷</span>
+                <span>Einkaufsliste</span>
+            </button>
+            <button type="button" class="primary-nav-link" data-view="recipes">
+                <span class="primary-nav-icon" aria-hidden="true">✦</span>
+                <span>KI-Rezepte</span>
+            </button>
+        </nav>
     </div>
 
     <div class="masthead-inner summary">

@@ -80,6 +80,7 @@ async function initializeNotifications() {
 }
 
 function openNotificationSettings() {
+    if (typeof window.setShelfView === "function") window.setShelfView("lager");
     const card = document.getElementById("notificationCard");
     if (!card) {
         showToast("Bitte melde dich zuerst an.");

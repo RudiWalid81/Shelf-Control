@@ -1922,3 +1922,92 @@ button {
   .notification-actions { display:grid; }
   .notification-actions button { width:100%; }
 }
+
+
+/* Hauptnavigation – klare Bereiche für Lager, Einkauf und Rezepte */
+.primary-nav-wrap {
+    border-top: 1px solid rgba(217,179,106,.22);
+    border-bottom: 1px solid rgba(217,179,106,.32);
+}
+.primary-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 58px;
+}
+.primary-nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 132px;
+    padding: 0 18px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--on-wine-muted);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.primary-nav-link:hover { color: #fff; background: rgba(255,255,255,.045); }
+.primary-nav-link.active {
+    color: #fff;
+    border-bottom-color: var(--brass-light);
+    background: rgba(255,255,255,.07);
+}
+.primary-nav-icon {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border: 1px solid rgba(217,179,106,.45);
+    border-radius: 50%;
+    color: var(--brass-light);
+    font-size: 13px;
+    line-height: 1;
+}
+.primary-nav-link:focus-visible { outline-color: var(--brass-light); outline-offset: -4px; }
+
+.layout[data-view="shopping"],
+.layout[data-view="recipes"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 24px;
+}
+.layout[data-view="shopping"] > .shopping-card,
+.layout[data-view="recipes"] > .recipe-card {
+    grid-column: 1;
+    width: 100%;
+}
+.layout[data-view="shopping"] .shopping-card,
+.layout[data-view="recipes"] .recipe-card {
+    max-width: 100%;
+}
+.layout > [hidden] { display: none !important; }
+.masthead .summary[hidden] { display: none !important; }
+
+@media (max-width: 720px) {
+    .primary-nav-wrap { padding-right: 0; padding-left: 0; }
+    .primary-nav {
+        gap: 2px;
+        min-height: 54px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .primary-nav::-webkit-scrollbar { display: none; }
+    .primary-nav-link {
+        flex: 1 0 auto;
+        min-width: 0;
+        gap: 7px;
+        padding: 0 13px;
+        font-size: 12.5px;
+        white-space: nowrap;
+    }
+    .primary-nav-icon { width: 21px; height: 21px; font-size: 12px; }
+    .layout[data-view="shopping"], .layout[data-view="recipes"] { gap: 16px; }
+}
