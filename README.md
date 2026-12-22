@@ -73,7 +73,7 @@ Lagerorte werden anschließend über Supabase Realtime zwischen den Mitgliedern
 synchronisiert. Einkaufsliste und gemerkte Barcode-Produkte bleiben vorerst
 kontoindividuell.
 
-Die Datenbank-Erweiterung liegt in `supabase/family_notifications.sql`.
+Die Datenbank-Erweiterungen liegen in `supabase/family_notifications.sql` und anschließend `supabase/family_security_hardening.sql`. Für bereits bestehende Installationen enthält `supabase/push_cron_update.sql` die Aktualisierung des täglichen Push-Aufrufs.
 
 ## MHD-Push-Erinnerungen
 
