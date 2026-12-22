@@ -918,7 +918,7 @@ async function loadCloudData() {
     if (!currentUser || currentUser.id !== userId) return;
     items = itemsResult.data.map(fromRow);
     storageLocations = storageTableReady
-        ? locationsResult.data.map(row => ({ id: row.id, name: row.name }))
+        ? [...new Map(locationsResult.data.map(row => [String(row.name).toLocaleLowerCase(), { id: row.id, name: row.name }])).values()]
         : [];
 
     // Bisherige Freitext-Orte automatisch in die neue Ortsliste übernehmen.
