@@ -1,4 +1,4 @@
-/* Shelf Control – direkter Push-Schalter am Zahnrad */
+/* Shelf Control – Push-Benachrichtigungen im Account-Menü */
 let shelfPushPreferences = { enabled: false, days_before: [1, 3, 7] };
 
 function shelfBase64UrlToBytes(value) {
@@ -8,30 +8,21 @@ function shelfBase64UrlToBytes(value) {
 }
 
 function shelfUpdatePushToggle() {
-    const trigger = document.querySelector("#settingsMenu > summary");
-    if (!trigger) return;
-    trigger.classList.toggle("push-enabled", !!shelfPushPreferences.enabled);
-    trigger.setAttribute("aria-pressed", String(!!shelfPushPreferences.enabled));
-    trigger.setAttribute("aria-label", shelfPushPreferences.enabled
-        ? "Push-Benachrichtigungen ausschalten"
-        : "Push-Benachrichtigungen einschalten");
-    trigger.title = shelfPushPreferences.enabled
-        ? "Push-Benachrichtigungen: An – zum Ausschalten klicken"
-        : "Push-Benachrichtigungen: Aus – zum Einschalten klicken";
+    const toggle = document.getElementById("pushNotificationsToggle");
+    if (!toggle) return;
+    toggle.classList.toggle("is-on", !!shelfPushPreferences.enabled);
+    toggle.setAttribute("aria-checked", String(!!shelfPushPreferences.enabled));
+    toggle.title = shelfPushPreferences.enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten";
 }
 
 async function initializeNotifications() {
-    const trigger = document.querySelector("#settingsMenu > summary");
-    if (trigger && !trigger.dataset.pushToggleReady) {
-        trigger.dataset.pushToggleReady = "true";
-        trigger.addEventListener("click", event => {
-            event.preventDefault();
-            togglePushNotifications();
-        });
-        trigger.setAttribute("role", "switch");
-        trigger.setAttribute("aria-pressed", "false");
+    const toggle = document.getElementById("pushNotificationsToggle");
+    if (toggle && !toggle.dataset.bound) {
+        toggle.dataset.bound = "true";
+        toggle.addEventListener("click", togglePushNotifications);
     }
     if (!cloudEnabled || !db || !currentUser) {
+        shelfPushPreferences = { enabled: false, days_before: [1, 3, 7] };
         shelfUpdatePushToggle();
         return;
     }
@@ -64,16 +55,13 @@ async function togglePushNotifications() {
         showToast("Bitte melde dich zuerst an.");
         return;
     }
-    const trigger = document.querySelector("#settingsMenu > summary");
-    if (trigger) trigger.style.pointerEvents = "none";
+    const toggle = document.getElementById("pushNotificationsToggle");
+    if (toggle) toggle.disabled = true;
     try {
-        if (shelfPushPreferences.enabled) {
-            await disablePushNotifications();
-        } else {
-            await enablePushNotifications();
-        }
+        if (shelfPushPreferences.enabled) await disablePushNotifications();
+        else await enablePushNotifications();
     } finally {
-        if (trigger) trigger.style.pointerEvents = "";
+        if (toggle) toggle.disabled = false;
     }
 }
 
