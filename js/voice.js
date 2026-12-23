@@ -27,7 +27,7 @@
         return null;
     }
     function spokenDate(raw) {
-        const text = clean(raw).replace(/^(haltbar bis|bis zum|bis|am)\s+/, "").replace(/[.,]/g, " ");
+        const text = String(raw || "").toLocaleLowerCase("de-DE").trim().replace(/^(haltbar bis|bis zum|bis|am)\s+/, "").replace(/,/g, " ").replace(/\s+/g, " ");
         const months = {januar:1,jänner:1,februar:2,maerz:3,märz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
         const days = {erster:1,erste:1,eins:1,eine:1,einen:1,zweiter:2,zweite:2,zwei:2,dritter:3,dritte:3,drei:3,vierter:4,vierte:4,vier:4,fünfter:5,fuenfter:5,fünfte:5,fuenfte:5,fünf:5,sechster:6,sechste:6,sechs:6,siebter:7,siebte:7,sieben:7,achter:8,achte:8,acht:8,neunter:9,neunte:9,neun:9,zehnter:10,zehnte:10,zehn:10,elfter:11,elfte:11,elf:11,zwölfter:12,zwoelfter:12,zwölfte:12,zwoelfte:12,zwölf:12,zwoelf:12,dreizehnter:13,dreizehnte:13,dreizehn:13,vierzehnter:14,vierzehnte:14,vierzehn:14,fünfzehnter:15,fuenfzehnter:15,fünfzehnte:15,fuenfzehnte:15,fünfzehn:15,sechzehnter:16,sechzehnte:16,sechzehn:16,siebzehnter:17,siebzehnte:17,siebzehn:17,achtzehnter:18,achtzehnte:18,achtzehn:18,neunzehnter:19,neunzehnte:19,neunzehn:19,zwanzigster:20,zwanzigste:20,zwanzig:20,einundzwanzigster:21,einundzwanzigste:21,einundzwanzig:21,zweiundzwanzigster:22,zweiundzwanzigste:22,zweiundzwanzig:22,dreiundzwanzigster:23,dreiundzwanzigste:23,dreiundzwanzig:23,vierundzwanzigster:24,vierundzwanzigste:24,vierundzwanzig:24,fünfundzwanzigster:25,fuenfundzwanzigster:25,fünfundzwanzigste:25,fuenfundzwanzigste:25,fünfundzwanzig:25,sechsundzwanzigster:26,sechsundzwanzigste:26,sechsundzwanzig:26,siebenundzwanzigster:27,siebenundzwanzigste:27,siebenundzwanzig:27,achtundzwanzigster:28,achtundzwanzigste:28,achtundzwanzig:28,neunundzwanzigster:29,neunundzwanzigste:29,neunundzwanzig:29,dreißigster:30,dreissigster:30,dreißigste:30,dreissigste:30,dreißig:30,dreissig:30,einunddreißigster:31,einunddreissigster:31,einunddreißigste:31,einunddreissigste:31,einunddreißig:31,einunddreissig:31};
         let day, month, year;
@@ -53,7 +53,9 @@
     async function saveVoicePatch(item, patch) {
         if (cloudEnabled && !demoMode) {
             if (!db || !currentUser) return false;
-            const { error } = await db.from("items").update(patch).eq("id", item.id);
+            const dbPatch = { ...patch };
+            if (Object.prototype.hasOwnProperty.call(dbPatch, "date")) { dbPatch.best_before = dbPatch.date; delete dbPatch.date; }
+            const { error } = await db.from("items").update(dbPatch).eq("id", item.id);
             if (error) { console.error(error); return false; }
         } else if (!demoMode) save();
         Object.assign(item, patch);
