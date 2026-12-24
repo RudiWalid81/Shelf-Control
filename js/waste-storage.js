@@ -151,13 +151,13 @@
         <div class="storage-zones">${places.map(place => {
             const inPlace = items.filter(item => (item.place || "") === place);
             const sections = sectionsFor(place);
-            return `<section class="storage-zone ${sections === fridgeSections ? "storage-zone-fridge" : ""}"><div class="storage-zone-top"><h3>${escapeText(place)}</h3><span>${inPlace.length} Artikel</span></div>
+            return `<section class="storage-zone ${/kühlschrank|kuhlschrank|fridge/i.test(String(place)) ? "storage-zone-fridge" : ""}"><div class="storage-zone-top"><h3>${escapeText(place)}</h3><span>${inPlace.length} Artikel</span></div>
             <div class="storage-shelves">${sections.map(section => {
                 const list = inPlace.filter(item => sectionForItem(item, place) === section);
                 return `<div class="storage-shelf"><span class="storage-shelf-label">${escapeText(section)}</span><div class="storage-shelf-items">${list.map(item => `<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">${iconFor(item)}</span><span class="storage-food-name">${escapeText(item.name)}</span><strong>×${Number(item.amount) || 1}</strong><select aria-label="Fach für ${escapeText(item.name)}" data-item="${escapeText(item.id)}">${sections.map(option => `<option value="${escapeText(option)}" ${sectionForItem(item, place) === option ? "selected" : ""}>${escapeText(option)}</option>`).join("")}</select></span>`).join("") || '<span class="storage-empty">Noch keine Artikel</span>'}</div></div>`;
             }).join("")}</div></section>`;
         }).join("") || '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>'}</div>
-        <p class="storage-map-hint">Die Kühlschrank-Aufteilung kannst du unter „Lagerorte verwalten“ für jedes Gerät individuell einrichten. Andere Lagerorte behalten die Bereiche Oben, Mitte und Unten. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
+        <p class="storage-map-hint">Die Bereiche jedes Lagerorts kannst du unter „Lagerorte verwalten“ individuell einrichten. Verschiebe Lebensmittel direkt über die Auswahl in das passende Fach. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
         root.querySelectorAll("select[data-item]").forEach(select => select.addEventListener("change", async () => {
             const item = items.find(entry => entry.id === select.dataset.item);
             if (item) await setSection(item, select.value);
