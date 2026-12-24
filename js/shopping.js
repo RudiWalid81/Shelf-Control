@@ -402,7 +402,7 @@ async function shelfAddReceiptItems() {
     const selected = shelfReceiptCandidates.filter(entry => entry.selected);
     if (!selected.length) { showToast("Bitte mindestens ein Produkt auswählen."); return; }
     const invalidDate = selected.find(entry => {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date || "")) return true;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date || "")) return true;
         const parts = entry.date.split("-").map(Number);
         const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
         return parsed.getFullYear() !== parts[0] || parsed.getMonth() !== parts[1] - 1 || parsed.getDate() !== parts[2];
