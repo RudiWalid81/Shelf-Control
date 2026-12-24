@@ -20,7 +20,17 @@
         const sections = sectionsFor(place);
         const current = item.storage_section || "";
         if (sections.includes(current)) return current;
-        if (isFridge(place)) return ({ Oben: sections[0], Mitte: sections[Math.min(1, sections.length - 1)], Unten: sections[Math.min(2, sections.length - 1)] })[current] || sections[0];
+        if (isFridge(place)) {
+            const location = storageLocations.find(entry => entry.name === place);
+            const configured = Array.isArray(location?.sections) && location.sections.length ? location.sections : defaultFridgeSections;
+            const shelves = configured.filter(entry => entry.type === "shelf").map(entry => entry.label);
+            const legacy = {
+                Oben: shelves[0],
+                Mitte: shelves[1] || shelves[0],
+                Unten: shelves[2] || shelves[shelves.length - 1]
+            };
+            return legacy[current] || sections[0];
+        }
         return generalSections.includes(current) ? current : "Mitte";
     };
     const iconFor = item => {
