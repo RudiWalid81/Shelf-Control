@@ -152,7 +152,8 @@
                 const drawerGroup = new THREE.Group();
                 drawerGroup.position.z = -0.22;
                 holder.add(drawerGroup);
-                addBox(drawerGroup, 2.95, 0.10, 1.72, 0, -0.12, 0.02, material(0xd9d0c3));
+                const drawerFloor = addBox(drawerGroup, 2.95, 0.10, 1.72, 0, -0.12, 0.02, material(0xd9d0c3), { type: "target", section: section.label });
+                shelfTargets.push(drawerFloor);
                 addBox(drawerGroup, 0.09, 0.38, 1.72, -1.43, 0.02, 0.02, material(0xc9beaf));
                 addBox(drawerGroup, 0.09, 0.38, 1.72, 1.43, 0.02, 0.02, material(0xc9beaf));
                 addBox(drawerGroup, 2.95, 0.38, 0.10, 0, 0.02, -0.80, material(0xc9beaf));
