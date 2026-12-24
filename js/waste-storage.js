@@ -4,13 +4,23 @@
     let events = [];
     let loaded = false;
     const generalSections = ["Oben", "Mitte", "Unten"];
-    const fridgeSections = ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"];
-    const sectionsFor = place => /kühlschrank|kuhlschrank|fridge/i.test(String(place || "")) ? fridgeSections : generalSections;
+    const defaultFridgeSections = [
+        { label: "Oberes Fach", type: "shelf" }, { label: "Mittleres Fach", type: "shelf" },
+        { label: "Unteres Fach", type: "shelf" }, { label: "Schublade 1", type: "drawer" },
+        { label: "Schublade 2", type: "drawer" }, { label: "Kühlschranktür", type: "door" }
+    ];
+    const isFridge = place => /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""));
+    const sectionsFor = place => {
+        if (!isFridge(place)) return generalSections;
+        const location = storageLocations.find(entry => entry.name === place);
+        const configured = Array.isArray(location?.sections) ? location.sections : [];
+        return configured.length ? configured.map(section => section.label) : defaultFridgeSections.map(section => section.label);
+    };
     const sectionForItem = (item, place) => {
         const sections = sectionsFor(place);
         const current = item.storage_section || "";
         if (sections.includes(current)) return current;
-        if (sections === fridgeSections) return ({ Oben: "Oberes Fach", Mitte: "Mittleres Fach", Unten: "Unteres Fach" })[current] || "Mittleres Fach";
+        if (isFridge(place)) return ({ Oben: sections[0], Mitte: sections[Math.min(1, sections.length - 1)], Unten: sections[Math.min(2, sections.length - 1)] })[current] || sections[0];
         return generalSections.includes(current) ? current : "Mitte";
     };
     const iconFor = item => {
@@ -148,7 +158,7 @@
                 return `<div class="storage-shelf"><span class="storage-shelf-label">${escapeText(section)}</span><div class="storage-shelf-items">${list.map(item => `<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">${iconFor(item)}</span><span class="storage-food-name">${escapeText(item.name)}</span><strong>×${Number(item.amount) || 1}</strong><select aria-label="Fach für ${escapeText(item.name)}" data-item="${escapeText(item.id)}">${sections.map(option => `<option value="${escapeText(option)}" ${sectionForItem(item, place) === option ? "selected" : ""}>${escapeText(option)}</option>`).join("")}</select></span>`).join("") || '<span class="storage-empty">Noch keine Artikel</span>'}</div></div>`;
             }).join("")}</div></section>`;
         }).join("") || '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>'}</div>
-        <p class="storage-map-hint">Kühlschränke mit entsprechendem Namen erhalten eigene Fächer und Schubladen. Andere Lagerorte behalten die Bereiche Oben, Mitte und Unten. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
+        <p class="storage-map-hint">Die Kühlschrank-Aufteilung kannst du unter „Lagerorte verwalten“ für jedes Gerät individuell einrichten. Andere Lagerorte behalten die Bereiche Oben, Mitte und Unten. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
         root.querySelectorAll("select[data-item]").forEach(select => select.addEventListener("change", async () => {
             const item = items.find(entry => entry.id === select.dataset.item);
             if (item) await setSection(item, select.value);
