@@ -86,13 +86,13 @@
             amount: Number(item.amount) || 1, outcome, reason: reason || "",
             created_at: new Date().toISOString()
         };
-        if (window.demoMode) { events.unshift(row); return true; }
-        if (!window.cloudEnabled || !window.db || !window.currentUser) {
+        if (demoMode) { events.unshift(row); return true; }
+        if (!cloudEnabled || !db || !currentUser) {
             events.unshift(row); localStorage.setItem(localKey, JSON.stringify(events)); return true;
         }
         const family_id = await householdId();
         const { error } = await db.from("waste_events").insert({
-            user_id: currentUser.id, household_id, item_name: row.item_name,
+            user_id: currentUser.id, item_name: row.item_name,
             category: row.category, amount: row.amount, outcome, reason: row.reason, family_id
         });
         if (error) { console.error(error); showToast("Die Entnahme wurde nicht gespeichert. Bitte SQL-Migration ausführen."); return false; }
@@ -137,7 +137,7 @@
     async function setSection(item, section) {
         const previous = item.storage_section || "";
         item.storage_section = section;
-        if (window.demoMode || !window.cloudEnabled) save();
+        if (demoMode || !cloudEnabled) save();
         else {
             const { error } = await db.from("items").update({ storage_section: section }).eq("id", item.id);
             if (error) { item.storage_section = previous; showToast("Fach konnte nicht gespeichert werden."); renderMap(); return false; }
@@ -145,25 +145,47 @@
         renderMap();
         return true;
     }
+    window.shelfStorage3DData = function(place) {
+        const location = storageLocations.find(entry => entry.name === place);
+        const configured = Array.isArray(location?.sections) && location.sections.length ? location.sections : generalSections.map(label => ({ label, type: "shelf" }));
+        return {
+            place,
+            sections: configured.map((section, index) => ({ label: section.label || ("Bereich " + (index + 1)), type: section.type || "shelf" })),
+            items: items.filter(item => (item.place || "") === place).map(item => ({
+                id: item.id, name: item.name, category: item.category || "Sonstiges", amount: Number(item.amount) || 1, section: sectionForItem(item, place)
+            }))
+        };
+    };
+    window.shelfStorage3DMoveItem = async function(id, section) {
+        const item = items.find(entry => entry.id === id);
+        if (!item) return false;
+        return await setSection(item, section);
+    };
+    window.shelfStorage3DRemoveItem = function(id) {
+        if (typeof window.removeItem === "function") window.removeItem(id);
+    };
     function renderMap() {
         const root = document.getElementById("storageMap");
         if (!root) return;
         const places = storageLocations.map(location => location.name);
-        root.innerHTML = `<div class="storage-map-heading"><div><h2 id="storageMapHeading">Dein grafischer Lagerplan</h2><p>Jedes Lebensmittel wird seinem Lagerort und Fach zugeordnet. Du kannst die Zuordnung jederzeit ändern.</p></div></div>
-        <div class="storage-zones">${places.map(place => {
+        const selectedPlace = window.shelfStorage3DPlace && places.includes(window.shelfStorage3DPlace) ? window.shelfStorage3DPlace : (places[0] || "");
+        window.shelfStorage3DPlace = selectedPlace;
+        root.innerHTML = '<div class="storage-map-heading"><div><h2 id="storageMapHeading">Dein grafischer Lagerplan</h2><p>Sieh dir deine Lagerorte räumlich an und bewege Lebensmittel direkt zwischen den Fächern.</p></div><div class="storage-map-controls"><label class="storage-place-select-label" for="storage3DPlace">Lagerort</label><select id="storage3DPlace" aria-label="Lagerort auswählen">' + places.map(place => '<option value="' + escapeText(place) + '" ' + (place === selectedPlace ? "selected" : "") + '>' + escapeText(place) + '</option>').join("") + '</select><div class="storage-view-switch" role="group" aria-label="Ansicht"><button type="button" data-storage-mode="2d">2D</button><button type="button" data-storage-mode="3d">3D</button></div></div></div>' +
+        '<div class="storage-3d-stage" id="storage3DStage" hidden><div class="storage-3d-canvas-wrap" id="storage3DCanvasWrap"><div class="storage-3d-loading">3D-Ansicht wird vorbereitet …</div></div><div class="storage-3d-help">Ziehe Lebensmittel auf ein anderes Fach. Klicke eine Schublade an, um sie herauszuziehen.</div><div class="storage-3d-selection" id="storage3DSelection" hidden></div></div>' +
+        '<div class="storage-zones" id="storage2DZones">' + places.map(place => {
             const inPlace = items.filter(item => (item.place || "") === place);
             const sections = sectionsFor(place);
-            return `<section class="storage-zone ${/kühlschrank|kuhlschrank|fridge/i.test(String(place)) ? "storage-zone-fridge" : ""}"><div class="storage-zone-top"><h3>${escapeText(place)}</h3><span>${inPlace.length} Artikel</span></div>
-            <div class="storage-shelves">${sections.map(section => {
+            return '<section class="storage-zone ' + (/kühlschrank|kuhlschrank|fridge/i.test(String(place)) ? "storage-zone-fridge" : "") + '"><div class="storage-zone-top"><h3>' + escapeText(place) + '</h3><span>' + inPlace.length + ' Artikel</span></div><div class="storage-shelves">' + sections.map(section => {
                 const list = inPlace.filter(item => sectionForItem(item, place) === section);
-                return `<div class="storage-shelf"><span class="storage-shelf-label">${escapeText(section)}</span><div class="storage-shelf-items">${list.map(item => `<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">${iconFor(item)}</span><span class="storage-food-name">${escapeText(item.name)}</span><strong>×${Number(item.amount) || 1}</strong><select aria-label="Fach für ${escapeText(item.name)}" data-item="${escapeText(item.id)}">${sections.map(option => `<option value="${escapeText(option)}" ${sectionForItem(item, place) === option ? "selected" : ""}>${escapeText(option)}</option>`).join("")}</select></span>`).join("") || '<span class="storage-empty">Noch keine Artikel</span>'}</div></div>`;
-            }).join("")}</div></section>`;
-        }).join("") || '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>'}</div>
-        <p class="storage-map-hint">Die Bereiche jedes Lagerorts kannst du unter „Lagerorte verwalten“ individuell einrichten. Verschiebe Lebensmittel direkt über die Auswahl in das passende Fach. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
+                return '<div class="storage-shelf"><span class="storage-shelf-label">' + escapeText(section) + '</span><div class="storage-shelf-items">' + (list.map(item => '<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">' + iconFor(item) + '</span><span class="storage-food-name">' + escapeText(item.name) + '</span><strong>×' + (Number(item.amount) || 1) + '</strong><select aria-label="Fach für ' + escapeText(item.name) + '" data-item="' + escapeText(item.id) + '">' + sections.map(option => '<option value="' + escapeText(option) + '" ' + (sectionForItem(item, place) === option ? "selected" : "") + '>' + escapeText(option) + '</option>').join("") + '</select></span>').join("") || '<span class="storage-empty">Noch keine Artikel</span>') + '</div></div>';
+            }).join("") + '</div></section>';
+        }).join("") + (places.length ? "" : '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>') + '</div>' +
+        '<p class="storage-map-hint">Die Bereiche jedes Lagerorts kannst du unter „Lagerorte verwalten“ individuell einrichten. Die 3D-Ansicht nutzt diese Bereiche direkt.</p>';
         root.querySelectorAll("select[data-item]").forEach(select => select.addEventListener("change", async () => {
             const item = items.find(entry => entry.id === select.dataset.item);
             if (item) await setSection(item, select.value);
         }));
+        root.dispatchEvent(new CustomEvent("shelf:storage-map-rendered"));
     }
     const originalRender = window.render;
     window.render = function() { originalRender(); renderMap(); };
