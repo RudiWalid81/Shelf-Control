@@ -40,10 +40,11 @@ function shelfBuildUI() {
     card.className = "card shopping-card";
     card.id = "shoppingCard";
     card.setAttribute("aria-labelledby", "shoppingHeading");
-    card.innerHTML = '<div class="card-head"><h2 id="shoppingHeading">Meine Einkaufsliste</h2><span class="shopping-count" id="shoppingCount">0 offene Produkte</span></div>' +
+    card.innerHTML = '<div class="card-head"><div><h2 id="shoppingHeading">Einkaufsliste</h2><p class="shopping-family-note" id="shoppingFamilyNote" hidden>Alle Mitglieder können diese Liste gemeinsam bearbeiten.</p></div><span class="shopping-count" id="shoppingCount">0 offene Produkte</span></div>' +
       '<form class="shopping-add-form" id="shoppingAddForm"><input id="shoppingProductName" type="text" maxlength="200" placeholder="Produkt hinzufügen, z. B. Milch" aria-label="Produktname" required><input id="shoppingProductAmount" type="number" min="1" max="999" value="1" aria-label="Menge" required><button type="submit">Hinzufügen</button></form>' +
+      '<section class="receipt-import" aria-labelledby="receiptHeading"><div class="receipt-import-head"><div><h3 id="receiptHeading">Kassenbon erkennen</h3><p>Produkte vom Bon übernehmen, statt sie einzeln einzutippen.</p></div><label class="receipt-upload-button" for="receiptImageInput"><span aria-hidden="true">▧</span> Bon fotografieren</label><input id="receiptImageInput" type="file" accept="image/*" capture="environment" hidden></div><p class="receipt-status" id="receiptStatus" aria-live="polite">Das Foto wird direkt auf deinem Gerät ausgewertet.</p><div class="receipt-review" id="receiptReview" hidden><div class="receipt-review-heading"><strong>Erkannte Produkte prüfen</strong><span>Bitte Namen, Menge und MHD kontrollieren.</span></div><div class="receipt-review-list" id="receiptReviewList"></div><div class="receipt-review-actions"><button type="button" class="receipt-cancel-button" id="receiptCancelButton">Verwerfen</button><button type="button" class="receipt-add-button" id="receiptAddButton">Ausgewählte ins Lager übernehmen</button></div></div></section>' +
       '<div class="shopping-list" id="shoppingList" aria-live="polite"></div>' +
-      '<section class="threshold-panel" aria-labelledby="thresholdHeading"><h3 id="thresholdHeading">Automatische Nachbestellung</h3><p>Lege für ein Produkt einen Mindestbestand fest. Shelf Control addiert die Mengen aller passenden Lagerartikel. Wird der Mindestbestand unterschritten, erscheint das Produkt automatisch auf deiner Einkaufsliste.</p>' +
+      '<section class="threshold-panel" aria-labelledby="thresholdHeading"><h3 id="thresholdHeading">Automatische Nachbestellung</h3><p>Lege für ein Produkt einen Mindestbestand fest. Shelf Control addiert die Mengen aller passenden Lagerartikel. Wird der Mindestbestand unterschritten, erscheint das Produkt automatisch auf der Einkaufsliste.</p>' +
       '<form class="threshold-form" id="thresholdForm"><select id="thresholdProduct" aria-label="Produkt auswählen" required><option value="">Produkt auswählen</option></select><input id="thresholdAmount" type="number" min="1" max="999" value="2" aria-label="Mindestbestand" required><button type="submit">Mindestbestand speichern</button></form><div class="threshold-list" id="thresholdList"></div></section>';
     layout.appendChild(card);
     $("shoppingAddForm").addEventListener("submit", shelfAddManualItem);
@@ -51,11 +52,19 @@ function shelfBuildUI() {
     $("shoppingList").addEventListener("change", shelfShoppingListChange);
     $("shoppingList").addEventListener("click", shelfShoppingListClick);
     $("thresholdList").addEventListener("click", shelfThresholdListClick);
+    $("receiptImageInput").addEventListener("change", shelfHandleReceiptFile);
+    $("receiptReviewList").addEventListener("input", shelfReceiptReviewChange);
+    $("receiptReviewList").addEventListener("change", shelfReceiptReviewChange);
+    $("receiptAddButton").addEventListener("click", shelfAddReceiptItems);
+    $("receiptCancelButton").addEventListener("click", shelfClearReceiptReview);
 }
 function shelfRender() {
     const list = $("shoppingList");
     if (!list) return;
     const openCount = shelfShoppingItems.filter(x => !x.checked).length;
+    const shared = Boolean(shelfFamily && Number(shelfFamily.memberCount) > 1);
+    $("shoppingHeading").textContent = shared ? "Gemeinsame Einkaufsliste" : "Einkaufsliste";
+    $("shoppingFamilyNote").hidden = !shared;
     $("shoppingCount").textContent = openCount + (openCount === 1 ? " offenes Produkt" : " offene Produkte");
     list.innerHTML = "";
     if (!shelfShoppingReady) list.innerHTML = '<div class="shopping-empty">Einkaufsliste wird geladen …</div>';
@@ -129,7 +138,14 @@ async function shelfUpsertShopping(entry) {
         shelfSaveLocal(); return true;
     }
     if (!currentUser) return false;
-    const { data, error } = await db.from("shopping_list").upsert({ ...entry, user_id:currentUser.id, updated_at:new Date().toISOString() }, { onConflict:"user_id,product_key" }).select("*").single();
+    const householdId = shelfFamily?.id;
+    if (!householdId) {
+        showToast("Haushaltsdaten konnten nicht geladen werden. Bitte lade die Seite neu.");
+        return false;
+    }
+    const payload = { ...entry, household_id:householdId, updated_at:new Date().toISOString() };
+    const conflict = "household_id,product_key";
+    const { data, error } = await db.from("shopping_list").upsert(payload, { onConflict:conflict }).select("*").single();
     if (error) { console.error(error); showToast("Produkt konnte nicht auf die Einkaufsliste gesetzt werden."); return false; }
     const index = shelfShoppingItems.findIndex(x => x.product_key === data.product_key);
     if (index >= 0) shelfShoppingItems[index] = data; else shelfShoppingItems.push(data);
@@ -144,9 +160,11 @@ async function shelfSyncAutomation() {
         const existing = shelfShoppingItems.find(x => x.product_key === threshold.product_key);
         if (currentAmount < Number(threshold.min_amount)) {
             if (existing && existing.source === "manual") continue;
+            const neededAmount = Math.max(1, Number(threshold.min_amount)-currentAmount);
+            if (existing && existing.source === "automatic" && Number(existing.amount) === neededAmount) continue;
             await shelfUpsertShopping({
                 product_key:threshold.product_key, product_name:threshold.product_name,
-                amount:Math.max(1, Number(threshold.min_amount)-currentAmount),
+                amount:neededAmount,
                 checked:existing ? Boolean(existing.checked) : false, source:"automatic"
             });
         } else if (existing && existing.source === "automatic") await shelfDeleteShopping(existing.id, false);
@@ -169,9 +187,18 @@ async function shelfSaveThreshold(event) {
     const key = $("thresholdProduct").value, amount = Number($("thresholdAmount").value);
     const group = shelfProductGroups().find(x => x.product_key === key);
     if (!group || !Number.isInteger(amount) || amount < 1 || amount > 999) { showToast("Bitte Produkt und einen gültigen Mindestbestand auswählen."); return; }
-    const payload = { product_key:key, product_name:group.product_name, category:group.category, min_amount:amount };
+    const householdId = shelfFamily?.id;
+    if (cloudEnabled && !demoMode && !householdId) {
+        showToast("Haushaltsdaten konnten nicht geladen werden. Bitte lade die Seite neu.");
+        return;
+    }
+    const payload = {
+        product_key:key, product_name:group.product_name, category:group.category, min_amount:amount,
+        ...(householdId ? { household_id:householdId } : {})
+    };
     if (cloudEnabled && !demoMode) {
-        const { data, error } = await db.from("stock_thresholds").upsert({ ...payload, user_id:currentUser.id }, { onConflict:"user_id,product_key" }).select("*").single();
+        const conflict = "household_id,product_key";
+        const { data, error } = await db.from("stock_thresholds").upsert(payload, { onConflict:conflict }).select("*").single();
         if (error) { console.error(error); showToast("Mindestbestand konnte nicht gespeichert werden."); return; }
         const index = shelfStockThresholds.findIndex(x => x.product_key === key);
         if (index >= 0) shelfStockThresholds[index] = data; else shelfStockThresholds.push(data);
@@ -220,6 +247,224 @@ async function shelfThresholdListClick(event) {
     if (!cloudEnabled && !demoMode) shelfSaveLocal();
     shelfRender(); showToast("Mindestbestand entfernt");
 }
+
+let shelfReceiptCandidates = [];
+
+function shelfParseReceiptText(rawText) {
+    const ignored = /^(summe|gesamt|zwischensumme|mwst|ust|netto|brutto|rabatt|kartenzahlung|kreditkarte|ec-karte|visa|mastercard|barzahlung|bar|gegeben|rückgeld|wechselgeld|datum|uhrzeit|kasse|kassierer|bon|beleg|filiale|kundennr|kundennummer|steuer|tse|total|subtotal|tax|change|cash|card|thank you|edeka|rewe|aldi|lidl|kaufland|netto|penny|tegut|rossmann|marktkauf|famila|norma|nahkauf)/i;
+    const found = new Map();
+    const lines = String(rawText || "").split(/\r?\n/);
+    for (let index = 0; index < lines.length; index++) {
+        let line = lines[index].replace(/\s+/g, " ").trim();
+        if (line.length < 3 || ignored.test(line)) continue;
+        let amount = 1;
+        const quantity = line.match(/^(\d{1,2})\s*[x×]\s*(.+)$/i);
+        if (quantity) { amount = Math.max(1, Number(quantity[1]) || 1); line = quantity[2].trim(); }
+        let hasPrice = /\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i.test(line);
+        if (!hasPrice && !quantity) {
+            const nextLine = (lines[index + 1] || "").trim();
+            if (/^\d{1,4}[,.]\d{2}\s*(?:€|EUR)?$/i.test(nextLine)) {
+                hasPrice = true;
+                index++;
+            } else continue;
+        }
+        line = line.replace(/^\d{6,}\s+/, "");
+        line = line.replace(/\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i, "").trim();
+        line = line.replace(/\s+(?:€|EUR)\s*$/i, "").trim();
+        line = line.replace(/^[*#\-\s]+|[*#\-\s]+$/g, "").trim();
+        if (line.length < 3 || line.length > 70 || !/[A-Za-zÄÖÜäöüß]/.test(line)) continue;
+        if (/^[\d\s.,:/-]+$/.test(line)) continue;
+        if (ignored.test(line)) continue;
+        const key = shelfNormalize(line);
+        if (!found.has(key)) found.set(key, { name:line, amount, selected:true });
+        else found.get(key).amount += amount;
+    }
+    return [...found.values()];
+}
+
+function shelfReceiptCategory(name) {
+    if (typeof guessCategory === "function") return guessCategory({ product_name:name });
+    const text = name.toLocaleLowerCase("de");
+    if (/milch|käse|joghurt|quark|sahne|butter/.test(text)) return "Sonstiges";
+    if (/fleisch|wurst|schinken|hähnchen|rind|schwein/.test(text)) return "Fleisch";
+    if (/gemüse|salat|tomate|kartoffel/.test(text)) return "Gemüse";
+    if (/obst|apfel|banane|beere/.test(text)) return "Obst";
+    if (/pizza/.test(text)) return "Pizza";
+    if (/suppe|nudel|fertiggericht/.test(text)) return "Fertiggericht";
+    return "Sonstiges";
+}
+
+function shelfReceiptField(labelText, control) {
+    const label = document.createElement("label");
+    label.className = "receipt-field";
+    const caption = document.createElement("span");
+    caption.textContent = labelText;
+    label.append(caption, control);
+    return label;
+}
+
+function shelfRenderReceiptReview() {
+    const review = $("receiptReview"), list = $("receiptReviewList");
+    if (!review || !list) return;
+    list.innerHTML = "";
+    const categories = ["Pizza","Fleisch","Gemüse","Obst","Fertiggericht","Sonstiges"];
+    shelfReceiptCandidates.forEach((entry, index) => {
+        const row = document.createElement("article");
+        row.className = "receipt-review-row";
+        const top = document.createElement("div");
+        top.className = "receipt-review-top";
+        const selected = document.createElement("input");
+        selected.type = "checkbox"; selected.checked = entry.selected; selected.dataset.index = index; selected.dataset.field = "selected";
+        selected.setAttribute("aria-label", entry.name + " übernehmen");
+        const name = document.createElement("input");
+        name.type = "text"; name.maxLength = 200; name.value = entry.name; name.dataset.index = index; name.dataset.field = "name";
+        name.setAttribute("aria-label", "Produktname");
+        top.append(selected, name);
+        const details = document.createElement("div");
+        details.className = "receipt-review-fields";
+        const amount = document.createElement("input");
+        amount.type = "number"; amount.min = "1"; amount.max = "999"; amount.value = entry.amount; amount.dataset.index = index; amount.dataset.field = "amount";
+        amount.setAttribute("aria-label", "Menge");
+        const category = document.createElement("select");
+        category.dataset.index = index; category.dataset.field = "category"; category.setAttribute("aria-label", "Kategorie");
+        categories.forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value; category.appendChild(option); });
+        category.value = entry.category;
+        const place = document.createElement("select");
+        place.dataset.index = index; place.dataset.field = "place"; place.setAttribute("aria-label", "Lagerort");
+        const noPlace = document.createElement("option"); noPlace.value = ""; noPlace.textContent = "Kein Lagerort"; place.appendChild(noPlace);
+        (storageLocations || []).forEach(location => { const option = document.createElement("option"); option.value = location.name; option.textContent = location.name; place.appendChild(option); });
+        place.value = entry.place || "";
+        const date = document.createElement("input");
+        date.type = "date"; date.value = entry.date || ""; date.dataset.index = index; date.dataset.field = "date"; date.setAttribute("aria-label", "Mindesthaltbarkeitsdatum");
+        details.append(
+            shelfReceiptField("Anzahl", amount),
+            shelfReceiptField("Kategorie", category),
+            shelfReceiptField("Lagerort", place),
+            shelfReceiptField("MHD auf Verpackung", date)
+        );
+        row.append(top, details);
+        list.appendChild(row);
+    });
+    review.hidden = shelfReceiptCandidates.length === 0;
+    $("receiptAddButton").disabled = shelfReceiptCandidates.length === 0;
+}
+
+async function shelfHandleReceiptFile(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const status = $("receiptStatus");
+    if (!file.type.startsWith("image/")) { status.textContent = "Bitte ein Bild des Kassenbons auswählen."; event.target.value = ""; return; }
+    if (file.size > 12 * 1024 * 1024) { status.textContent = "Das Bild ist zu groß. Bitte ein Foto unter 12 MB verwenden."; event.target.value = ""; return; }
+    if (!window.Tesseract) { status.textContent = "Die Texterkennung konnte nicht geladen werden."; event.target.value = ""; return; }
+    shelfClearReceiptReview(false);
+    status.textContent = "Kassenbon wird gelesen …";
+    try {
+        const worker = await Tesseract.createWorker("deu+eng", 1, {
+            logger: message => {
+                if (message.status === "recognizing text") status.textContent = "Texterkennung läuft: " + Math.round((message.progress || 0) * 100) + "%";
+                else if (message.status === "loading language traineddata") status.textContent = "Deutsche Texterkennung wird vorbereitet …";
+            }
+        });
+        let result;
+        try {
+            await worker.setParameters({ preserve_interword_spaces:"1" });
+            result = await worker.recognize(file);
+        } finally {
+            await worker.terminate();
+        }
+        shelfReceiptCandidates = shelfParseReceiptText(result.data.text).map(entry => ({
+            ...entry,
+            category:shelfReceiptCategory(entry.name),
+            place:"",
+            date:""
+        }));
+        if (!shelfReceiptCandidates.length) {
+            status.textContent = "Es wurden keine sicheren Produktnamen erkannt. Bitte ein schärferes Foto versuchen oder die Produkte manuell hinzufügen.";
+            return;
+        }
+        status.textContent = shelfReceiptCandidates.length + " mögliche Produkte erkannt. Bitte jede Zeile prüfen. Das MHD steht normalerweise nicht auf dem Kassenbon und muss von der Verpackung ergänzt werden.";
+        shelfRenderReceiptReview();
+    } catch (error) {
+        console.error("Kassenbon-OCR:", error);
+        status.textContent = "Der Kassenbon konnte nicht gelesen werden. Bitte ein helles, scharfes Foto verwenden.";
+    } finally {
+        event.target.value = "";
+    }
+}
+
+function shelfReceiptReviewChange(event) {
+    const control = event.target.closest("[data-index][data-field]");
+    if (!control) return;
+    const index = Number(control.dataset.index), field = control.dataset.field;
+    if (!Number.isInteger(index) || !shelfReceiptCandidates[index]) return;
+    let value = control.type === "checkbox" ? control.checked : control.value;
+    if (field === "amount") value = Math.max(1, Math.min(999, Number(value) || 1));
+    shelfReceiptCandidates[index][field] = value;
+}
+
+function shelfClearReceiptReview(resetStatus=true) {
+    shelfReceiptCandidates = [];
+    const review = $("receiptReview"), list = $("receiptReviewList");
+    if (review) review.hidden = true;
+    if (list) list.innerHTML = "";
+    if (resetStatus && $("receiptStatus")) $("receiptStatus").textContent = "Das Foto wird direkt auf deinem Gerät ausgewertet.";
+    if ($("receiptImageInput")) $("receiptImageInput").value = "";
+}
+
+async function shelfAddReceiptItems() {
+    const selected = shelfReceiptCandidates.filter(entry => entry.selected);
+    if (!selected.length) { showToast("Bitte mindestens ein Produkt auswählen."); return; }
+    const invalidName = selected.find(entry => !String(entry.name || "").trim());
+    if (invalidName) { showToast("Bitte einen Produktnamen ergänzen."); return; }
+    const invalidDate = selected.find(entry => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date || "")) return true;
+        const parts = entry.date.split("-").map(Number);
+        const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
+        return parsed.getFullYear() !== parts[0] || parsed.getMonth() !== parts[1] - 1 || parsed.getDate() !== parts[2];
+    });
+    if (invalidDate) {
+        showToast("Bitte ein gültiges MHD für „" + invalidDate.name + "“ eintragen.");
+        const index = shelfReceiptCandidates.indexOf(invalidDate);
+        $("receiptReviewList").querySelector('[data-index="' + index + '"][data-field="date"]')?.focus();
+        return;
+    }
+    const button = $("receiptAddButton");
+    button.disabled = true;
+    let added = 0;
+    const failed = [];
+    for (const entry of selected) {
+        const item = {
+            id:crypto.randomUUID(),
+            name:String(entry.name || "").trim(),
+            category:entry.category || "Sonstiges",
+            amount:Math.max(1, Math.min(999, Number(entry.amount) || 1)),
+            place:entry.place || "",
+            date:entry.date,
+            barcode:""
+        };
+        if (!item.name || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+        items.push(item);
+        const saved = await persistItem("insert", item);
+        if (saved) added++;
+        else { items = items.filter(existing => existing.id !== item.id); failed.push(entry); }
+    }
+    render();
+    if (added) {
+        shelfReceiptCandidates = shelfReceiptCandidates.filter(entry => failed.includes(entry));
+        if (shelfReceiptCandidates.length) {
+            shelfRenderReceiptReview();
+            $("receiptStatus").textContent = added + " Artikel übernommen. " + failed.length + " Artikel sind noch offen und können erneut geprüft werden.";
+            showToast(added + " Artikel übernommen; " + failed.length + " fehlgeschlagen.");
+        } else {
+            showToast(added + " Artikel aus dem Kassenbon ins Lager übernommen.");
+            shelfClearReceiptReview();
+        }
+    } else {
+        button.disabled = false;
+        showToast("Die erkannten Artikel konnten nicht gespeichert werden.");
+    }
+}
+
 const shelfOriginalPersistItem = persistItem;
 persistItem = async function(op, item) {
     const saved = await shelfOriginalPersistItem(op, item);

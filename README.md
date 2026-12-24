@@ -85,3 +85,8 @@ zum Home-Bildschirm hinzugefügt sein. Die Zustellung erfolgt täglich um 07:00 
 Geheimnisse liegen ausschließlich in Supabase Vault und gehören nicht ins Git-
 Repository. Die öffentliche VAPID-Komponente in `js/config.js` darf im Browser
 stehen.
+
+
+## Kassenbon-Erkennung
+
+In der Einkaufsliste kann ein Kassenbon fotografiert oder als Bild ausgewählt werden. Die Texterkennung läuft lokal im Browser mit Tesseract.js; das Bild wird nicht an einen Server hochgeladen. Erkannte Produktnamen und Mengen werden vor der Übernahme einzeln angezeigt und können bearbeitet werden. Da ein Kassenbon normalerweise kein Mindesthaltbarkeitsdatum enthält, muss das MHD für jeden übernommenen Artikel anhand der Verpackung ergänzt werden. Die SQL-Erweiterung für die gemeinsame Einkaufsliste liegt in \`supabase/shared_family_shopping.sql\`.

@@ -36,6 +36,8 @@ function shelfStartFamilyRealtime() {
     shelfFamilyChannel = db.channel("shelf-family-" + shelfFamily.id)
         .on("postgres_changes", { event: "*", schema: "public", table: "items" }, refresh)
         .on("postgres_changes", { event: "*", schema: "public", table: "storage_locations" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "shopping_list" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "stock_thresholds" }, refresh)
         .subscribe(status => {
             if (status === "CHANNEL_ERROR") console.warn("Familien-Live-Synchronisierung nicht verfügbar.");
         });
@@ -80,7 +82,7 @@ function shelfRenderFamilyInfo() {
     count.textContent = (Number(shelfFamily.memberCount) || 1) + ((Number(shelfFamily.memberCount) || 1) === 1 ? " Mitglied" : " Mitglieder");
     const note = document.createElement("p");
     note.className = "helper-text";
-    note.textContent = "Artikel und Lagerorte werden innerhalb dieses Haushalts gemeinsam genutzt und live synchronisiert.";
+    note.textContent = "Artikel, Lagerorte und Einkaufsliste werden innerhalb dieses Haushalts gemeinsam genutzt und live synchronisiert.";
     info.append(name, count, note);
     const leaveButton = document.querySelector("#familyModal .modal-actions button[onclick=\"leaveFamily()\"]");
     if (leaveButton) leaveButton.hidden = Number(shelfFamily.memberCount) <= 1;
@@ -137,7 +139,7 @@ async function joinFamily(event) {
 }
 
 async function leaveFamily() {
-    if (!confirm("Möchtest du diesen Haushalt verlassen? Deine eigenen Artikel und Lagerorte werden in einen neuen privaten Haushalt verschoben.")) return;
+    if (!confirm("Möchtest du diesen Haushalt verlassen? Deine eigenen Artikel und Lagerorte werden in einen neuen privaten Haushalt verschoben. Die gemeinsame Einkaufsliste bleibt beim bisherigen Haushalt.")) return;
     try {
         const { error } = await db.rpc("leave_household");
         if (error) throw error;
