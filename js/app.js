@@ -205,9 +205,11 @@ function renderPlaceOptions(selected = "") {
 function isFridgeLocation(place) {
     return /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""));
 }
-
-function defaultFridgeSections() {
-    return [
+function isFreezerLocation(place) {
+    return /gefrier|freezer|tiefkühl|tiefkuehl/i.test(String(place || ""));
+}
+function defaultSectionsForLocation(name) {
+    if (isFridgeLocation(name)) return [
         { id: "shelf-top", label: "Oberes Fach", type: "shelf" },
         { id: "shelf-middle", label: "Mittleres Fach", type: "shelf" },
         { id: "shelf-bottom", label: "Unteres Fach", type: "shelf" },
@@ -215,15 +217,27 @@ function defaultFridgeSections() {
         { id: "drawer-2", label: "Schublade 2", type: "drawer" },
         { id: "door", label: "Kühlschranktür", type: "door" }
     ];
+    if (isFreezerLocation(name)) return [
+        { id: "shelf-top", label: "Oberes Fach", type: "shelf" },
+        { id: "shelf-middle", label: "Mittleres Fach", type: "shelf" },
+        { id: "shelf-bottom", label: "Unteres Fach", type: "shelf" },
+        { id: "drawer-1", label: "Gefrierschublade 1", type: "drawer" },
+        { id: "drawer-2", label: "Gefrierschublade 2", type: "drawer" }
+    ];
+    if (/vorrat|küchen|kuechen|schrank|cupboard|regal|shelf/i.test(String(name || ""))) return [
+        { id: "shelf-top", label: "Oberes Regalbrett", type: "shelf" },
+        { id: "shelf-middle", label: "Mittleres Regalbrett", type: "shelf" },
+        { id: "shelf-bottom", label: "Unteres Regalbrett", type: "shelf" },
+        { id: "drawer-1", label: "Schublade 1", type: "drawer" },
+        { id: "door", label: "Türfach", type: "door" }
+    ];
+    return [];
 }
-
 function getLocationSections(place) {
     const location = storageLocations.find(entry => entry.name === place);
-    if (!isFridgeLocation(place)) return ["Oben", "Mitte", "Unten"];
     const configured = Array.isArray(location?.sections) ? location.sections : [];
-    return configured.length ? configured.map(section => section.label) : defaultFridgeSections().map(section => section.label);
+    return configured.length ? configured.map(section => section.label) : ["Oben", "Mitte", "Unten"];
 }
-
 function shelfSectionsForPlace(place) {
     return getLocationSections(place);
 }
@@ -264,7 +278,7 @@ function createFridgeSectionRow(section = { label: "", type: "shelf" }) {
     label.dataset.sectionLabel = "";
     const type = document.createElement("select");
     type.setAttribute("aria-label", "Art des Fachs");
-    [["shelf", "Ablagefach"], ["drawer", "Schublade"], ["door", "Türfach"]].forEach(([value, text]) => {
+    [["shelf", "Ablagefläche"], ["drawer", "Schublade"], ["door", "Türfach"], ["basket", "Korb"], ["rack", "Einschub / Gitter"], ["compartment", "Sonstiger Bereich"]].forEach(([value, text]) => {
         const option = document.createElement("option"); option.value = value; option.textContent = text; type.appendChild(option);
     });
     type.value = section.type || "shelf";
@@ -276,20 +290,82 @@ function createFridgeSectionRow(section = { label: "", type: "shelf" }) {
     return row;
 }
 
+function createStoragePhotoControls(rows, location) {
+    const photoPanel = document.createElement("div");
+    photoPanel.className = "storage-photo-panel";
+    const title = document.createElement("strong"); title.textContent = "Aufteilung per Foto erkennen";
+    const help = document.createElement("p"); help.textContent = "Fotografiere das geöffnete Möbelstück möglichst frontal und mit sichtbaren Fächern. Das Foto wird zur Analyse an Gemini gesendet, nicht in Shelf Control gespeichert. Die KI macht Vorschläge, die du vor dem Speichern prüfen kannst.";
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "image/*"; input.capture = "environment";
+    input.className = "storage-photo-input"; input.setAttribute("aria-label", "Foto vom Lagerort auswählen oder aufnehmen");
+    const status = document.createElement("p"); status.className = "storage-photo-status"; status.setAttribute("aria-live", "polite");
+    input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!db || !currentUser || demoMode) { showToast("Die Fotoerkennung benötigt ein angemeldetes Konto."); input.value = ""; return; }
+        if (!file.type.startsWith("image/")) { showToast("Bitte wähle ein Bild aus."); input.value = ""; return; }
+        if (file.size > 12 * 1024 * 1024) { showToast("Das Foto darf höchstens 12 MB groß sein."); input.value = ""; return; }
+        input.disabled = true; status.textContent = "Foto wird vorbereitet …";
+        try {
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext("2d");
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+            if (!blob) throw new Error("Bild konnte nicht vorbereitet werden.");
+            const base64 = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+                reader.onerror = reject; reader.readAsDataURL(blob);
+            });
+            status.textContent = "KI analysiert die sichtbaren Fächer …";
+            const { data, error } = await db.functions.invoke("analyze-storage-photo", {
+                body: { imageBase64: base64, mimeType: "image/jpeg", locationName: location.name }
+            });
+            if (error) throw error;
+            if (!data?.ok || !Array.isArray(data.sections)) throw new Error(data?.error || "Keine Fächer erkannt.");
+            const existing = new Set([...rows.querySelectorAll("[data-section-label]")].map(el => el.value.trim().toLocaleLowerCase()));
+            let added = 0;
+            data.sections.forEach(section => {
+                const label = String(section.label || "").trim().slice(0, 48);
+                if (!label || existing.has(label.toLocaleLowerCase())) return;
+                rows.appendChild(createFridgeSectionRow({ label, type: ["shelf","drawer","door","basket","rack","compartment"].includes(section.type) ? section.type : "compartment" }));
+                existing.add(label.toLocaleLowerCase()); added++;
+            });
+            status.textContent = added
+                ? added + " Bereiche erkannt. Bitte prüfe Namen und Typen und speichere anschließend."
+                : "Es wurden keine neuen Bereiche erkannt. Du kannst sie unten manuell ergänzen.";
+        } catch (error) {
+            console.error("Storage photo analysis:", error);
+            status.textContent = "Foto konnte nicht ausgewertet werden. Du kannst die Bereiche weiterhin manuell anlegen.";
+            showToast("Fotoanalyse gerade nicht möglich.");
+        } finally {
+            input.disabled = false;
+            input.value = "";
+        }
+    });
+    photoPanel.append(title, help, input, status);
+    return photoPanel;
+}
 function renderFridgeEditor(location) {
     const panel = document.createElement("div");
     panel.className = "fridge-config-panel";
     panel.dataset.fridgeConfig = location.id;
-    const heading = document.createElement("strong"); heading.textContent = "Fächer konfigurieren";
-    const note = document.createElement("p"); note.textContent = "Lege die Bereiche so an, wie sie in deinem Kühlschrank wirklich vorhanden sind.";
+    const heading = document.createElement("strong"); heading.textContent = "Fächer und Bereiche konfigurieren";
+    const note = document.createElement("p"); note.textContent = "Richte Ablageflächen, Schubladen, Türfächer, Körbe und weitere Bereiche für diesen Lagerort ein.";
     const rows = document.createElement("div"); rows.className = "fridge-section-editor-list";
-    const sections = Array.isArray(location.sections) && location.sections.length ? location.sections : defaultFridgeSections();
+    const sections = Array.isArray(location.sections) && location.sections.length ? location.sections : defaultSectionsForLocation(location.name);
     sections.forEach(section => rows.appendChild(createFridgeSectionRow(section)));
+    const photoPanel = createStoragePhotoControls(rows, location);
     const addControls = document.createElement("div"); addControls.className = "fridge-section-add";
-    const newLabel = document.createElement("input"); newLabel.type = "text"; newLabel.maxLength = 48; newLabel.placeholder = "Neues Fach benennen";
+    const newLabel = document.createElement("input"); newLabel.type = "text"; newLabel.maxLength = 48; newLabel.placeholder = "Neuen Bereich benennen";
     const newType = document.createElement("select");
-    [["shelf", "Ablagefach"], ["drawer", "Schublade"], ["door", "Türfach"]].forEach(([value, text]) => {
-        const option = document.createElement("option"); option.value = value; option.textContent = text; newType.appendChild(option);
+    [["shelf", "Ablagefläche"], ["drawer", "Schublade"], ["door", "Türfach"], ["basket", "Korb"], ["rack", "Einschub / Gitter"], ["compartment", "Sonstiger Bereich"]].forEach(([value, label]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = label; newType.appendChild(option);
     });
     const add = document.createElement("button"); add.type = "button"; add.className = "location-edit"; add.textContent = "Bereich hinzufügen";
     add.addEventListener("click", () => {
@@ -308,7 +384,7 @@ function renderFridgeEditor(location) {
             id: "section-" + (index + 1), label: row.querySelector("[data-section-label]").value.trim(),
             type: row.querySelector("[data-section-type]").value
         })).filter(section => section.label);
-        if (!next.length) { showToast("Ein Kühlschrank braucht mindestens einen Bereich."); return; }
+        if (!next.length) { showToast("Bitte lege mindestens einen Bereich an."); return; }
         if (new Set(next.map(section => section.label.toLocaleLowerCase())).size !== next.length) { showToast("Jeder Bereich braucht einen eindeutigen Namen."); return; }
         const previous = location.sections;
         location.sections = next;
@@ -317,9 +393,9 @@ function renderFridgeEditor(location) {
         renderStorageLocations();
         renderStorageSectionOptions(document.getElementById("storageSection")?.value || "");
         render();
-        showToast("Kühlschrank-Aufteilung gespeichert");
+        showToast("Aufteilung gespeichert");
     });
-    panel.append(heading, note, rows, addControls, saveButton);
+    panel.append(heading, note, photoPanel, rows, addControls, saveButton);
     return panel;
 }
 
@@ -340,10 +416,10 @@ function renderStorageLocations() {
         row.className = "storage-location-row";
         const name = document.createElement("span"); name.textContent = location.name;
         const actions = document.createElement("div"); actions.className = "storage-location-actions";
-        if (isFridgeLocation(location.name)) {
+        {
             const configure = document.createElement("button");
             configure.type = "button"; configure.className = "location-edit";
-            configure.textContent = "Fächer einrichten";
+            configure.textContent = "Bereiche einrichten";
             configure.addEventListener("click", () => {
                 const existing = wrapper.querySelector(".fridge-config-panel");
                 if (existing) { existing.remove(); configure.textContent = "Fächer einrichten"; }
@@ -374,7 +450,7 @@ async function addStorageLocation(event) {
         showToast("Diesen Lagerort gibt es bereits.");
         return;
     }
-    const location = { id: crypto.randomUUID(), name, sections: isFridgeLocation(name) ? defaultFridgeSections() : null };
+    const location = { id: crypto.randomUUID(), name, sections: defaultSectionsForLocation(name) };
     if (!await persistStorageLocation("insert", location)) return;
     storageLocations.push(location);
     if (!cloudEnabled) save();
