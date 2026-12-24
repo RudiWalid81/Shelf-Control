@@ -76,8 +76,7 @@
         storageLocations.forEach(location => {
             const sections = Array.isArray(location.sections) && location.sections.length
                 ? location.sections.map(section => section.label)
-                : (/kühlschrank|kuhlschrank|fridge/i.test(location.name)
-                    ? ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"] : []);
+                 : [];
             sections.forEach(label => candidates.push({ place: location.name, label }));
         });
         candidates.sort((a,b) => b.label.length-a.label.length);
@@ -98,17 +97,14 @@
             ];
             for (const [position, pattern] of positionPatterns) {
                 if (!pattern.test(name)) continue;
-                const fridge = place
-                    ? storageLocations.find(location => location.name === place && /kühlschrank|kuhlschrank|fridge/i.test(location.name))
-                    : (storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)).length === 1
-                        ? storageLocations.find(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)) : null);
-                if (fridge) {
-                    const configured = Array.isArray(fridge.sections) && fridge.sections.length ? fridge.sections : [
-                        { label: "Oberes Fach", type: "shelf" }, { label: "Mittleres Fach", type: "shelf" }, { label: "Unteres Fach", type: "shelf" }
-                    ];
-                    const shelves = configured.filter(entry => entry.type === "shelf");
+                const targetLocation = place
+                    ? storageLocations.find(location => location.name === place)
+                    : (storageLocations.filter(location => Array.isArray(location.sections) && location.sections.length).length === 1
+                        ? storageLocations.find(location => Array.isArray(location.sections) && location.sections.length) : null);
+                if (targetLocation) {
+                    const shelves = targetLocation.sections.filter(entry => entry.type === "shelf" || entry.type === "rack");
                     const index = position === "oben" ? 0 : position === "mitte" ? 1 : 2;
-                    if (shelves[index]) { section = shelves[index].label; place = fridge.name; }
+                    if (shelves[index]) { section = shelves[index].label; place = targetLocation.name; }
                 }
                 if (!section) section = position === "oben" ? "Oberes Fach" : position === "mitte" ? "Mittleres Fach" : "Unteres Fach";
                 name = name.replace(pattern, " ").trim();
