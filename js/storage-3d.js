@@ -5,7 +5,7 @@
     let renderer = null, scene = null, camera = null, frame = 0;
     let activePlace = "", foodMeshes = [], shelfTargets = [], drawerGroups = [];
     let selectedMesh = null, selectedGroup = null, pointerDown = null, dragPlane = null, raycaster = null, pointer = null;
-    let animationId = 0, selectedItemId = null, currentData = null;
+    let animationId = 0, selectedItemId = null, currentData = null, modelMixer = null, modelRoot = null, doorOpen = false, doorActions = {};
     const THREE = window.THREE;
 
     function colorFor(item) {
