@@ -202,10 +202,30 @@ function renderPlaceOptions(selected = "") {
     renderStorageSectionOptions();
 }
 
+function isFridgeLocation(place) {
+    return /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""));
+}
+
+function defaultFridgeSections() {
+    return [
+        { id: "shelf-top", label: "Oberes Fach", type: "shelf" },
+        { id: "shelf-middle", label: "Mittleres Fach", type: "shelf" },
+        { id: "shelf-bottom", label: "Unteres Fach", type: "shelf" },
+        { id: "drawer-1", label: "Schublade 1", type: "drawer" },
+        { id: "drawer-2", label: "Schublade 2", type: "drawer" },
+        { id: "door", label: "Kühlschranktür", type: "door" }
+    ];
+}
+
+function getLocationSections(place) {
+    const location = storageLocations.find(entry => entry.name === place);
+    if (!isFridgeLocation(place)) return ["Oben", "Mitte", "Unten"];
+    const configured = Array.isArray(location?.sections) ? location.sections : [];
+    return configured.length ? configured.map(section => section.label) : defaultFridgeSections().map(section => section.label);
+}
+
 function shelfSectionsForPlace(place) {
-    return /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""))
-        ? ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"]
-        : ["Oben", "Mitte", "Unten"];
+    return getLocationSections(place);
 }
 
 function renderStorageSectionOptions(selected = "") {
@@ -232,6 +252,77 @@ function closeStorageManager() {
     document.getElementById("storageModal").style.display = "none";
 }
 
+function createFridgeSectionRow(section = { label: "", type: "shelf" }) {
+    const row = document.createElement("div");
+    row.className = "fridge-section-editor-row";
+    const label = document.createElement("input");
+    label.type = "text";
+    label.maxLength = 48;
+    label.value = section.label || "";
+    label.placeholder = "z. B. Oberes Fach";
+    label.setAttribute("aria-label", "Name des Fachs");
+    label.dataset.sectionLabel = "";
+    const type = document.createElement("select");
+    type.setAttribute("aria-label", "Art des Fachs");
+    [["shelf", "Ablagefach"], ["drawer", "Schublade"], ["door", "Türfach"]].forEach(([value, text]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = text; type.appendChild(option);
+    });
+    type.value = section.type || "shelf";
+    type.dataset.sectionType = "";
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "fridge-section-remove"; remove.textContent = "Entfernen";
+    remove.addEventListener("click", () => row.remove());
+    row.append(label, type, remove);
+    return row;
+}
+
+function renderFridgeEditor(location) {
+    const panel = document.createElement("div");
+    panel.className = "fridge-config-panel";
+    panel.dataset.fridgeConfig = location.id;
+    const heading = document.createElement("strong"); heading.textContent = "Fächer konfigurieren";
+    const note = document.createElement("p"); note.textContent = "Lege die Bereiche so an, wie sie in deinem Kühlschrank wirklich vorhanden sind.";
+    const rows = document.createElement("div"); rows.className = "fridge-section-editor-list";
+    const sections = Array.isArray(location.sections) && location.sections.length ? location.sections : defaultFridgeSections();
+    sections.forEach(section => rows.appendChild(createFridgeSectionRow(section)));
+    const addControls = document.createElement("div"); addControls.className = "fridge-section-add";
+    const newLabel = document.createElement("input"); newLabel.type = "text"; newLabel.maxLength = 48; newLabel.placeholder = "Neues Fach benennen";
+    const newType = document.createElement("select");
+    [["shelf", "Ablagefach"], ["drawer", "Schublade"], ["door", "Türfach"]].forEach(([value, text]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = text; newType.appendChild(option);
+    });
+    const add = document.createElement("button"); add.type = "button"; add.className = "location-edit"; add.textContent = "Bereich hinzufügen";
+    add.addEventListener("click", () => {
+        const label = newLabel.value.trim();
+        if (!label) { showToast("Bitte gib einen Namen für den Bereich ein."); newLabel.focus(); return; }
+        if ([...rows.querySelectorAll("[data-section-label]")].some(input => input.value.trim().toLocaleLowerCase() === label.toLocaleLowerCase())) {
+            showToast("Diesen Bereich gibt es bereits."); return;
+        }
+        rows.appendChild(createFridgeSectionRow({ label, type: newType.value }));
+        newLabel.value = "";
+    });
+    addControls.append(newLabel, newType, add);
+    const saveButton = document.createElement("button"); saveButton.type = "button"; saveButton.className = "fridge-config-save"; saveButton.textContent = "Konfiguration speichern";
+    saveButton.addEventListener("click", async () => {
+        const next = [...rows.querySelectorAll(".fridge-section-editor-row")].map((row, index) => ({
+            id: "section-" + (index + 1), label: row.querySelector("[data-section-label]").value.trim(),
+            type: row.querySelector("[data-section-type]").value
+        })).filter(section => section.label);
+        if (!next.length) { showToast("Ein Kühlschrank braucht mindestens einen Bereich."); return; }
+        if (new Set(next.map(section => section.label.toLocaleLowerCase())).size !== next.length) { showToast("Jeder Bereich braucht einen eindeutigen Namen."); return; }
+        const previous = location.sections;
+        location.sections = next;
+        if (!await persistStorageLocation("update", location)) { location.sections = previous; return; }
+        if (!cloudEnabled) save();
+        renderStorageLocations();
+        renderStorageSectionOptions(document.getElementById("storageSection")?.value || "");
+        render();
+        showToast("Kühlschrank-Aufteilung gespeichert");
+    });
+    panel.append(heading, note, rows, addControls, saveButton);
+    return panel;
+}
+
 function renderStorageLocations() {
     const list = document.getElementById("storageLocationList");
     list.innerHTML = "";
@@ -243,25 +334,31 @@ function renderStorageLocations() {
         return;
     }
     storageLocations.forEach(location => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "storage-location-entry";
         const row = document.createElement("div");
         row.className = "storage-location-row";
-        const name = document.createElement("span");
-        name.textContent = location.name;
-        const actions = document.createElement("div");
-        actions.className = "storage-location-actions";
+        const name = document.createElement("span"); name.textContent = location.name;
+        const actions = document.createElement("div"); actions.className = "storage-location-actions";
+        if (isFridgeLocation(location.name)) {
+            const configure = document.createElement("button");
+            configure.type = "button"; configure.className = "location-edit";
+            configure.textContent = "Fächer einrichten";
+            configure.addEventListener("click", () => {
+                const existing = wrapper.querySelector(".fridge-config-panel");
+                if (existing) { existing.remove(); configure.textContent = "Fächer einrichten"; }
+                else { wrapper.appendChild(renderFridgeEditor(location)); configure.textContent = "Schließen"; }
+            });
+            actions.appendChild(configure);
+        }
         const edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "location-edit";
-        edit.textContent = "Umbenennen";
+        edit.type = "button"; edit.className = "location-edit"; edit.textContent = "Umbenennen";
         edit.addEventListener("click", () => renameStorageLocation(location.name));
         const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "location-delete";
-        remove.textContent = "Löschen";
+        remove.type = "button"; remove.className = "location-delete"; remove.textContent = "Löschen";
         remove.addEventListener("click", () => deleteStorageLocation(location.name));
         actions.append(edit, remove);
-        row.append(name, actions);
-        list.appendChild(row);
+        row.append(name, actions); wrapper.appendChild(row); list.appendChild(wrapper);
     });
 }
 
@@ -277,7 +374,7 @@ async function addStorageLocation(event) {
         showToast("Diesen Lagerort gibt es bereits.");
         return;
     }
-    const location = { id: crypto.randomUUID(), name };
+    const location = { id: crypto.randomUUID(), name, sections: isFridgeLocation(name) ? defaultFridgeSections() : null };
     if (!await persistStorageLocation("insert", location)) return;
     storageLocations.push(location);
     if (!cloudEnabled) save();
@@ -958,7 +1055,10 @@ async function loadCloudData() {
     if (!currentUser || currentUser.id !== userId) return;
     items = itemsResult.data.map(fromRow);
     storageLocations = storageTableReady
-        ? [...new Map(locationsResult.data.map(row => [String(row.name).toLocaleLowerCase(), { id: row.id, name: row.name }])).values()]
+        ? [...new Map(locationsResult.data.map(row => [String(row.name).toLocaleLowerCase(), {
+            id: row.id, name: row.name,
+            sections: Array.isArray(row.sections) ? row.sections : null
+        }])).values()]
         : [];
 
     // Bisherige Freitext-Orte automatisch in die neue Ortsliste übernehmen.
@@ -971,7 +1071,7 @@ async function loadCloudData() {
         if (insertError) throw insertError;
         const { data: refreshed, error: refreshError } = await db.from("storage_locations").select("*").order("name", { ascending: true });
         if (refreshError) throw refreshError;
-        storageLocations = refreshed.map(row => ({ id: row.id, name: row.name }));
+        storageLocations = refreshed.map(row => ({ id: row.id, name: row.name, sections: Array.isArray(row.sections) ? row.sections : null }));
     }
     productDatabase = {};
     productsResult.data.forEach(row => {
@@ -1018,9 +1118,9 @@ async function persistStorageLocation(op, location) {
     try {
         let result;
         if (op === "insert") {
-            result = await db.from("storage_locations").insert({ id: location.id, user_id: currentUser.id, name: location.name });
+            result = await db.from("storage_locations").insert({ id: location.id, user_id: currentUser.id, name: location.name, sections: location.sections || null });
         } else if (op === "update") {
-            result = await db.from("storage_locations").update({ name: location.name }).eq("id", location.id);
+            result = await db.from("storage_locations").update({ name: location.name, sections: location.sections || null }).eq("id", location.id);
         } else {
             result = await db.from("storage_locations").delete().eq("id", location.id);
         }

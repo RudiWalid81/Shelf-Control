@@ -66,24 +66,56 @@
         let name = String(rawName || "").trim();
         let place = "";
         let section = "";
-        const sectionPatterns = [
-            ["Schublade 1", /(?:in\s+)?(?:der\s+)?schublade\s+(?:eins|1)\b/i],
-            ["Schublade 2", /(?:in\s+)?(?:der\s+)?schublade\s+(?:zwei|2)\b/i],
-            ["Kühlschranktür", /(?:in\s+)?(?:der\s+)?kühlschranktür\b/i],
-            ["Oberes Fach", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
-            ["Mittleres Fach", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
-            ["Unteres Fach", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
-        ];
-        for (const [label, pattern] of sectionPatterns) {
-            if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
-        }
-        if (/^Schublade/.test(section)) name = name.replace(/\b(?:oben|unten|mittig|in)\b/gi, " ").replace(/\s+/g, " ").trim();
+        const escapeRegex = value => String(value).replace(/[.*+?^$()|[\]\\]/g, "\\$&");
         const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
         for (const candidate of orderedPlaces) {
-            const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\]\\]/g, "\\    async function execute(raw) {") + "\\b", "i");
+            const pattern = new RegExp("\\b" + escapeRegex(candidate.name) + "\\b", "i");
             if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
         }
-        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der)\b/gi, " ").replace(/\s+/g, " ").trim();
+        const candidates = [];
+        storageLocations.forEach(location => {
+            const sections = Array.isArray(location.sections) && location.sections.length
+                ? location.sections.map(section => section.label)
+                : (/kühlschrank|kuhlschrank|fridge/i.test(location.name)
+                    ? ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"] : []);
+            sections.forEach(label => candidates.push({ place: location.name, label }));
+        });
+        candidates.sort((a,b) => b.label.length-a.label.length);
+        for (const candidate of candidates) {
+            const pattern = new RegExp("(?:\\bin\\s+(?:der|dem|die|das)\\s+|\\bim\\s+|\\bins?\\s+)?" + escapeRegex(candidate.label) + "\\b", "i");
+            if (pattern.test(name)) {
+                section = candidate.label;
+                if (!place) place = candidate.place;
+                name = name.replace(pattern, " ").trim();
+                break;
+            }
+        }
+        if (!section) {
+            const positionPatterns = [
+                ["oben", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
+                ["mitte", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
+                ["unten", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
+            ];
+            for (const [position, pattern] of positionPatterns) {
+                if (!pattern.test(name)) continue;
+                const fridge = place
+                    ? storageLocations.find(location => location.name === place && /kühlschrank|kuhlschrank|fridge/i.test(location.name))
+                    : (storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)).length === 1
+                        ? storageLocations.find(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)) : null);
+                if (fridge) {
+                    const configured = Array.isArray(fridge.sections) && fridge.sections.length ? fridge.sections : [
+                        { label: "Oberes Fach", type: "shelf" }, { label: "Mittleres Fach", type: "shelf" }, { label: "Unteres Fach", type: "shelf" }
+                    ];
+                    const shelves = configured.filter(entry => entry.type === "shelf");
+                    const index = position === "oben" ? 0 : position === "mitte" ? 1 : 2;
+                    if (shelves[index]) { section = shelves[index].label; place = fridge.name; }
+                }
+                if (!section) section = position === "oben" ? "Oberes Fach" : position === "mitte" ? "Mittleres Fach" : "Unteres Fach";
+                name = name.replace(pattern, " ").trim();
+                break;
+            }
+        }
+        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der|die|das)\b/gi, " ").replace(/\s+/g, " ").trim();
         if (!place && section) {
             const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
             if (fridges.length === 1) place = fridges[0].name;

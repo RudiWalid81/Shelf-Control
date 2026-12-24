@@ -2727,3 +2727,27 @@ button.account-settings-trigger:hover {
 .storage-food{gap:10px;min-height:54px;padding:7px 10px}
 .storage-food-name{font-weight:600;letter-spacing:.005em}
 @media(max-width:520px){.storage-food-icon{flex-basis:34px;width:34px;height:34px}.food-illustration{width:26px;height:26px}}
+
+
+/* Individuelle Kühlschrank-Aufteilung */
+.storage-location-entry { border-bottom: 1px solid var(--line); }
+.storage-location-entry .storage-location-row { border-bottom: 0; }
+.storage-location-actions { flex-wrap: wrap; justify-content: flex-end; }
+.fridge-config-panel { margin: 0 0 14px; padding: 14px; border: 1px solid #e8dfd3; border-radius: 9px; background: #fbf8f3; }
+.fridge-config-panel > strong { display: block; color: var(--wine); font: 500 18px var(--serif); }
+.fridge-config-panel > p { margin: 4px 0 12px; color: var(--muted); font-size: 12px; }
+.fridge-section-editor-list { display: grid; gap: 7px; }
+.fridge-section-editor-row { display: grid; grid-template-columns: minmax(0,1fr) 118px auto; gap: 7px; align-items: center; }
+.fridge-section-editor-row input, .fridge-section-editor-row select, .fridge-section-add input, .fridge-section-add select { min-width: 0; width: 100%; height: 36px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; font: 12px var(--sans); }
+.fridge-section-remove { height: 34px; padding: 0 8px; border: 1px solid #ead4d0; border-radius: 6px; background: #fff; color: var(--bad); font-size: 11px; }
+.fridge-section-add { display: grid; grid-template-columns: minmax(0,1fr) 118px auto; gap: 7px; margin-top: 12px; }
+.fridge-section-add button, .fridge-config-save { min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--wine); font-size: 11px; font-weight: 600; }
+.fridge-config-save { width: 100%; margin-top: 12px; border-color: var(--wine); background: var(--wine); color: #fff; }
+@media(max-width:520px) {
+  .storage-location-row { align-items: flex-start; flex-direction: column; }
+  .storage-location-actions { width: 100%; justify-content: flex-start; }
+  .fridge-section-editor-row { grid-template-columns: minmax(0,1fr) 104px; }
+  .fridge-section-remove { grid-column: 2; justify-self: end; }
+  .fridge-section-add { grid-template-columns: minmax(0,1fr) 104px; }
+  .fridge-section-add button { grid-column: 1 / -1; }
+}
