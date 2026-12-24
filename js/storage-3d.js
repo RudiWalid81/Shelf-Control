@@ -71,10 +71,16 @@
         return String(value || "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
     }
     function addBox(parent, w, h, d, x, y, z, mat, userData) {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        const geometry = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geometry, mat);
         mesh.position.set(x, y, z);
         if (userData) mesh.userData = userData;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         parent.add(mesh);
+        const outline = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0x8e8173, transparent: true, opacity: 0.78 }));
+        outline.position.copy(mesh.position);
+        parent.add(outline);
         return mesh;
     }
     function createFood(item, parent, index, total) {
@@ -118,8 +124,8 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color("#f3efe8");
         camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-        camera.position.set(5.8, 4.7, 7.8);
-        camera.lookAt(0, 0.05, 0);
+        camera.position.set(6.6, 4.4, 8.8);
+        camera.lookAt(0, 0, 0);
         try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
         catch (error) { console.error("3D-Ansicht nicht verfügbar:", error); wrap.innerHTML = '<div class="storage-3d-loading">Dein Browser unterstützt die 3D-Ansicht gerade nicht.</div>'; return; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
@@ -136,13 +142,15 @@
         const fill = new THREE.DirectionalLight(0xe4e9f0, 0.65); fill.position.set(-5, 3, -4); scene.add(fill);
 
         const cabinet = new THREE.Group(); scene.add(cabinet);
-        const cream = material(0xe7e1d7), edge = material(0xb9afa1), inside = material(0xf8f6f1);
-        addBox(cabinet, 3.85, 4.45, 0.16, 0, 0, -1.02, edge);
-        addBox(cabinet, 0.16, 4.45, 2.15, -1.85, 0, 0, cream);
-        addBox(cabinet, 0.16, 4.45, 2.15, 1.85, 0, 0, cream);
-        addBox(cabinet, 3.85, 0.16, 2.15, 0, 2.18, 0, cream);
-        addBox(cabinet, 3.85, 0.16, 2.15, 0, -2.18, 0, cream);
-        addBox(cabinet, 3.52, 4.1, 0.025, 0, 0, -0.91, inside);
+        const cream = material(0xd8cfc2), edge = material(0x9d8f80), inside = material(0xe9e3d9);
+        addBox(cabinet, 3.82, 4.42, 0.18, 0, 0, -1.04, material(0xc9c0b5));
+        addBox(cabinet, 0.20, 4.48, 2.20, -1.86, 0, 0, cream);
+        addBox(cabinet, 0.20, 4.48, 2.20, 1.86, 0, 0, cream);
+        addBox(cabinet, 3.92, 0.20, 2.20, 0, 2.18, 0, edge);
+        addBox(cabinet, 3.92, 0.20, 2.20, 0, -2.18, 0, edge);
+        addBox(cabinet, 3.48, 4.05, 0.035, 0, 0, -0.925, inside);
+        addBox(cabinet, 0.12, 4.12, 0.14, -1.72, 0, 1.00, edge);
+        addBox(cabinet, 0.12, 4.12, 0.14, 1.72, 0, 1.00, edge);
 
         const sections = data.sections.length ? data.sections : [{ label: "Innenraum", type: "shelf" }];
         const spacing = sections.length > 1 ? 3.55 / (sections.length - 1) : 0;
@@ -156,7 +164,7 @@
                 const drawerGroup = new THREE.Group();
                 drawerGroup.position.z = -0.22;
                 holder.add(drawerGroup);
-                const drawerFloor = addBox(drawerGroup, 2.95, 0.10, 1.72, 0, -0.12, 0.02, material(0xd9d0c3), { type: "target", section: section.label });
+                const drawerFloor = addBox(drawerGroup, 2.95, 0.12, 1.72, 0, -0.12, 0.02, material(0xc7bdae), { type: "target", section: section.label });
                 shelfTargets.push(drawerFloor);
                 addBox(drawerGroup, 0.09, 0.38, 1.72, -1.43, 0.02, 0.02, material(0xc9beaf));
                 addBox(drawerGroup, 0.09, 0.38, 1.72, 1.43, 0.02, 0.02, material(0xc9beaf));
@@ -168,7 +176,7 @@
                 const list = data.items.filter(item => item.section === section.label);
                 list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
             } else {
-                const shelf = addBox(holder, 3.05, 0.12, 1.82, 0, -0.08, 0, material(0xd8d0c5), { type: "target", section: section.label });
+                const shelf = addBox(holder, 3.10, 0.16, 1.86, 0, -0.08, 0, material(0xc8bdae), { type: "target", section: section.label });
                 shelfTargets.push(shelf);
                 const label = makeLabel(section.label, 1.25); label.position.set(-1.22, 0.10, 0.99); holder.add(label);
                 const content = new THREE.Group(); content.position.set(0, 0.02, 0.03); holder.add(content);
