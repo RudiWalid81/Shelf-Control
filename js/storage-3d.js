@@ -5,7 +5,7 @@
     let renderer = null, scene = null, camera = null, frame = 0;
     let activePlace = "", foodMeshes = [], shelfTargets = [], drawerGroups = [];
     let selectedMesh = null, selectedGroup = null, pointerDown = null, dragPlane = null, raycaster = null, pointer = null;
-    let animationId = 0, selectedItemId = null, currentData = null;
+    let animationId = 0, selectedItemId = null, currentData = null, modelMixer = null, modelRoot = null, doorOpen = false, doorActions = {};
     const THREE = window.THREE;
 
     function colorFor(item) {
@@ -50,6 +50,8 @@
             if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
         }
         renderer = null; scene = null; camera = null;
+        if (modelMixer) { modelMixer.stopAllAction(); modelMixer = null; }
+        modelRoot = null; doorActions = {}; doorOpen = false;
         foodMeshes = []; shelfTargets = []; drawerGroups = [];
         selectedMesh = null; selectedGroup = null; selectedItemId = null;
     }
@@ -116,100 +118,62 @@
         const label=makeLabel(item.name,0.70);label.position.set(0,0.63,0);group.add(label);
         group.userData={type:"foodGroup",id:item.id,section:item.section};parent.add(group);return group;
     }
-    function createModel(data) {
-        disposeScene();
-        const wrap = document.getElementById(rootId);
-        if (!wrap || !THREE) {
-            if (wrap) wrap.innerHTML = '<div class="storage-3d-loading">Die 3D-Ansicht konnte nicht geladen werden.</div>';
-            return;
-        }
-        currentData = data;
-        scene = new THREE.Scene();
-        scene.background = new THREE.Color("#f3efe8");
-        camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-        camera.position.set(6.1, 3.8, 8.2);
-        camera.lookAt(0, 0, 0);
-        try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
-        catch (error) { console.error("3D-Ansicht nicht verfügbar:", error); wrap.innerHTML = '<div class="storage-3d-loading">Dein Browser unterstützt die 3D-Ansicht gerade nicht.</div>'; return; }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.12;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.outputEncoding = THREE.sRGBEncoding;
-        renderer.domElement.setAttribute("aria-label", "Interaktives 3D-Modell von " + data.place);
-        wrap.innerHTML = "";
-        wrap.appendChild(renderer.domElement);
-
-        scene.add(new THREE.HemisphereLight(0xffffff,0x8b8175,1.25));
-        const keyLight=new THREE.DirectionalLight(0xfff4e5,2.8); keyLight.position.set(4,8,6); keyLight.castShadow=true; keyLight.shadow.mapSize.set(1024,1024); scene.add(keyLight);
-        const fill=new THREE.DirectionalLight(0xe2ebf5,1.0); fill.position.set(-5,3,-4); scene.add(fill);
-        const frontLight=new THREE.PointLight(0xffffff,0.7,14); frontLight.position.set(0,1.5,5); scene.add(frontLight);
-
-        const cabinet = new THREE.Group(); scene.add(cabinet);
-        const shell=material(0xf0eee9,0.30,0.12), liner=material(0xdfe2df,0.42,0.06);
-        const gasket=material(0x777b79,0.82), steel=material(0x9da5a5,0.24,0.72);
-        addBox(cabinet,3.88,4.42,0.20,0,0,-1.05,liner);
-        addBox(cabinet,0.22,4.48,2.22,-1.86,0,0,shell);
-        addBox(cabinet,0.22,4.48,2.22,1.86,0,0,shell);
-        addBox(cabinet,3.98,0.22,2.22,0,2.16,0,shell);
-        addBox(cabinet,3.98,0.22,2.22,0,-2.16,0,shell);
-        addBox(cabinet,3.55,4.05,0.035,0,0,-0.925,material(0xe9ece9,0.65));
-        addBox(cabinet,0.055,4.08,0.07,-1.76,0,1.03,gasket);
-        addBox(cabinet,0.055,4.08,0.07,1.76,0,1.03,gasket);
-        addBox(cabinet,3.55,0.055,0.07,0,2.00,1.03,gasket);
-        addBox(cabinet,3.55,0.055,0.07,0,-2.00,1.03,gasket);
-        addBox(cabinet,3.58,0.045,0.08,0,1.94,1.04,steel);
-        addBox(cabinet,3.58,0.045,0.08,0,-1.94,1.04,steel);
-
-        const sections = data.sections.length ? data.sections : [{ label: "Innenraum", type: "shelf" }];
-        const spacing = sections.length > 1 ? 3.55 / (sections.length - 1) : 0;
-        sections.forEach((section, index) => {
-            const y = sections.length > 1 ? 1.7 - index * spacing : 0;
-            const drawer = /drawer|basket/i.test(section.type || "");
-            const holder = new THREE.Group();
-            holder.position.set(0, y, 0);
-            cabinet.add(holder);
-            if (drawer) {
-                const drawerGroup = new THREE.Group();
-                drawerGroup.position.z = -0.22;
-                holder.add(drawerGroup);
-                const drawerFloor = addBox(drawerGroup,2.95,0.12,1.72,0,-0.12,0.02,material(0xd7e0df,0.22,0.05,{transparent:true,opacity:0.82}),{type:"target",section:section.label});
-                shelfTargets.push(drawerFloor);
-                const clearPlastic=material(0xcbd8d7,0.18,0.02,{transparent:true,opacity:0.48});
-                addBox(drawerGroup,0.075,0.36,1.72,-1.43,0.02,0.02,clearPlastic);
-                addBox(drawerGroup,0.075,0.36,1.72,1.43,0.02,0.02,clearPlastic);
-                addBox(drawerGroup,2.95,0.36,0.075,0,0.02,-0.80,clearPlastic);
-                const front=addBox(drawerGroup,3.0,0.40,0.09,0,0.02,0.90,material(0xdce5e2,0.22,0.05,{transparent:true,opacity:0.62}),{type:"drawer",section:section.label});
-                addBox(drawerGroup,0.72,0.045,0.045,0,0.02,0.97,steel);
-                drawerGroups.push({ group: drawerGroup, open: false, target: -0.22, front, section: section.label });
-                const content = new THREE.Group(); content.position.set(0, 0.04, 0.02); drawerGroup.add(content);
-                const list = data.items.filter(item => item.section === section.label);
-                list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
-            } else {
-                const shelf = addBox(holder,3.10,0.10,1.86,0,-0.08,0,material(0xdce4e2,0.2,0.08,{transparent:true,opacity:0.78}),{type:"target",section:section.label});
-                addBox(holder,3.12,0.035,0.055,0,-0.02,0.91,steel);
-                shelfTargets.push(shelf);
-                const label = makeLabel(section.label, 1.25); label.position.set(-1.22, 0.10, 0.99); holder.add(label);
-                const content = new THREE.Group(); content.position.set(0, 0.02, 0.03); holder.add(content);
-                const list = data.items.filter(item => item.section === section.label);
-                list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
-            }
-        });
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0xeeeae3,0.88));
-        floor.rotation.x = -Math.PI / 2; floor.position.y = -2.28; floor.receiveShadow = true; scene.add(floor);
-        const title = makeLabel(data.place, 2.2); title.position.set(0, 2.55, 0); scene.add(title);
-
-        raycaster = new THREE.Raycaster(); pointer = new THREE.Vector2();
-        renderer.domElement.addEventListener("pointerdown", onPointerDown);
-        renderer.domElement.addEventListener("pointermove", onPointerMove);
-        renderer.domElement.addEventListener("pointerup", onPointerUp);
-        renderer.domElement.addEventListener("pointercancel", onPointerUp);
-        resize();
-        window.addEventListener("resize", resize);
-        animate();
+    function modelUrlFor(place) {
+        return /gefrier|freezer|tiefkühl/i.test(String(place || "")) ? "https://cdn.3dassets.dev/assets/14038/v1/model.glb" : "https://cdn.3dassets.dev/assets/14039/v1/model.glb";
     }
-    function resize() {
+    function playDoor(open) {
+        if (!modelMixer) return;
+        const key = Object.keys(doorActions).find(name => name.toLowerCase().includes(open ? "open" : "close"));
+        if (!key) return;
+        Object.values(doorActions).forEach(action => action.stop());
+        const action = doorActions[key]; action.reset(); action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play(); doorOpen = open;
+        const button = document.getElementById("storage3DDoorToggle"); if (button) button.textContent = open ? "Tür schließen" : "Tür öffnen";
+    }
+    function makeFoodMarker(item, sectionIndex, sectionCount) {
+        const group = new THREE.Group();
+        const y = sectionCount > 1 ? 2.12 - sectionIndex * (1.62 / (sectionCount - 1)) : 1.25;
+        const siblings = currentData.items.filter(entry => entry.section === item.section);
+        const index = Math.max(0, siblings.findIndex(entry => entry.id === item.id));
+        group.position.set(((index % 3) - 1) * 0.22, y + 0.12 + Math.floor(index / 3) * 0.16, 0.20);
+        const value = (item.name + " " + item.category).toLocaleLowerCase("de"); const color = colorFor(item); let mesh;
+        if (/flasche|milch|saft|wasser|getränk/.test(value)) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.065,0.22,18), material(color,0.32)); mesh.position.y=0.11; }
+        else if (/apfel|birne|orange|banane|beere|tomat/.test(value)) { mesh = new THREE.Mesh(new THREE.SphereGeometry(0.095,18,14), material(color,0.42)); mesh.scale.set(1,0.88,0.95); mesh.position.y=0.10; }
+        else { mesh = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.15,0.14), material(color,0.48)); mesh.position.y=0.08; }
+        mesh.userData={type:"food",id:item.id,section:item.section,item}; mesh.castShadow=true; group.add(mesh);
+        const label=makeLabel(item.name+" ×"+item.amount,0.64); label.position.set(0,0.34,0); group.add(label);
+        group.userData={type:"foodGroup",id:item.id,section:item.section}; scene.add(group); foodMeshes.push(mesh);
+    }
+    function createModel(data) {
+        disposeScene(); const wrap=document.getElementById(rootId);
+        if(!wrap||!THREE){if(wrap)wrap.innerHTML="<div class=\"storage-3d-loading\">3D-Ansicht nicht verfügbar.</div>";return;}
+        currentData=data; scene=new THREE.Scene(); scene.background=new THREE.Color("#f3efe8");
+        camera=new THREE.PerspectiveCamera(36,1,0.1,100); camera.position.set(2.65,2.25,4.15); camera.lookAt(0,1.05,0);
+        try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});}catch(error){console.error(error);wrap.innerHTML="<div class=\"storage-3d-loading\">Dein Browser unterstützt 3D nicht.</div>";return;}
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;
+        wrap.innerHTML=""; renderer.domElement.setAttribute("aria-label","Realistisches 3D-Modell von "+data.place); wrap.appendChild(renderer.domElement);
+        const toggle=document.createElement("button"); toggle.type="button"; toggle.id="storage3DDoorToggle"; toggle.className="storage-3d-door-toggle"; toggle.textContent="Tür öffnen"; toggle.addEventListener("click",()=>playDoor(!doorOpen)); wrap.appendChild(toggle);
+        scene.add(new THREE.HemisphereLight(0xffffff,0x77736c,1.45));
+        const keyLight=new THREE.DirectionalLight(0xfff3df,2.25); keyLight.position.set(3.5,6,4); keyLight.castShadow=true; keyLight.shadow.mapSize.set(1024,1024); scene.add(keyLight);
+        const fill=new THREE.DirectionalLight(0xe4edf7,0.85); fill.position.set(-4,3,-3); scene.add(fill);
+        const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0xeeeae3,roughness:0.92})); ground.rotation.x=-Math.PI/2; ground.position.y=-0.025; ground.receiveShadow=true; scene.add(ground);
+        if(!THREE.GLTFLoader){wrap.insertAdjacentHTML("beforeend","<div class=\"storage-3d-loading\">GLTFLoader fehlt.</div>");return;}
+        wrap.insertAdjacentHTML("beforeend","<div class=\"storage-3d-loading storage-3d-model-loading\">Echtes 3D-Modell wird geladen …</div>");
+        const loader=new THREE.GLTFLoader();
+        loader.load(modelUrlFor(data.place),gltf=>{
+            if(!scene||!renderer||currentData!==data)return;
+            const model=gltf.scene; model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+            const bounds=new THREE.Box3().setFromObject(model); const center=bounds.getCenter(new THREE.Vector3()); const height=bounds.max.y-bounds.min.y; const scale=2.55/Math.max(height,0.1);
+            model.scale.setScalar(scale); model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale); modelRoot=model; scene.add(model);
+            modelMixer=new THREE.AnimationMixer(model); doorActions={}; (gltf.animations||[]).forEach(clip=>{doorActions[clip.name]=modelMixer.clipAction(clip);}); doorOpen=false;
+            if(/kühlschrank|kuhlschrank|fridge/i.test(data.place)){const closeKey=Object.keys(doorActions).find(name=>name.toLowerCase().includes("close"));if(closeKey){const action=doorActions[closeKey];action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();}}
+            data.sections.forEach((section,index)=>{const y=data.sections.length>1?2.12-index*(1.62/(data.sections.length-1)):1.25;const target=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0.001,side:THREE.DoubleSide,depthWrite:false}));target.rotation.x=-Math.PI/2;target.position.set(0,y,0.22);target.userData={type:"target",section:section.label};scene.add(target);shelfTargets.push(target);});
+            data.items.forEach(item=>makeFoodMarker(item,Math.max(0,data.sections.findIndex(section=>section.label===item.section)),Math.max(data.sections.length,1)));
+            const loading=wrap.querySelector(".storage-3d-model-loading");if(loading)loading.remove();resize();
+        },undefined,error=>{console.error("GLB konnte nicht geladen werden",error);const loading=wrap.querySelector(".storage-3d-model-loading");if(loading)loading.textContent="3D-Modell konnte nicht geladen werden. Bitte erneut versuchen.";});
+        raycaster=new THREE.Raycaster();pointer=new THREE.Vector2();
+        renderer.domElement.addEventListener("pointerdown",onPointerDown);renderer.domElement.addEventListener("pointermove",onPointerMove);renderer.domElement.addEventListener("pointerup",onPointerUp);renderer.domElement.addEventListener("pointercancel",onPointerUp);
+        resize();window.addEventListener("resize",resize);animate();
+    }    function resize() {
         if (!renderer || !camera) return;
         const wrap = document.getElementById(rootId);
         if (!wrap) return;
@@ -222,6 +186,7 @@
         drawerGroups.forEach(drawer => {
             drawer.group.position.z += (drawer.target - drawer.group.position.z) * 0.16;
         });
+        if (modelMixer) modelMixer.update(0.016);
         if (renderer && scene && camera) renderer.render(scene, camera);
     }
     function setPointer(event) {
