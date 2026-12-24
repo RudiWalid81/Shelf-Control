@@ -2632,3 +2632,34 @@ button.account-settings-trigger:hover {
 .demo-entry-button .demo-entry-icon{width:34px;height:34px;font-size:17px}
 .demo-entry-arrow{width:23px;height:23px}
 @media(max-width:520px){.demo-entry-button{grid-template-columns:34px minmax(0,1fr) 22px;min-height:54px;padding:8px 12px;gap:9px}.demo-entry-button .demo-entry-icon{width:32px;height:32px}.demo-entry-copy strong{font-size:13px}}
+
+
+/* Kassenbon-Erkennung – lokale OCR mit kontrollierter Übernahme */
+.receipt-import{margin:18px 22px;padding:18px;border:1px solid #e8dfd3;border-radius:11px;background:linear-gradient(135deg,#fcfaf6 0%,#f7f1e7 100%)}
+.receipt-import-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.receipt-import-head h3{margin:0;color:var(--wine);font:500 20px/1.2 var(--serif)}
+.receipt-import-head p{margin:5px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.receipt-upload-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:42px;padding:0 14px;border:1px solid #b8893a;border-radius:7px;background:#fffaf1;color:#684a20;font-size:12.5px;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.receipt-upload-button:hover{background:#f2e6d1;border-color:#9c7131}
+.receipt-upload-button span{font-size:17px}
+.receipt-status{margin:12px 0 0;color:#81766b;font-size:12px;line-height:1.5}
+.receipt-review{margin-top:16px;padding-top:15px;border-top:1px solid #e5d9c8}
+.receipt-review-heading{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.receipt-review-heading strong{color:var(--wine);font-size:13px}
+.receipt-review-heading span{color:var(--muted);font-size:11.5px;line-height:1.45}
+.receipt-review-list{display:grid;gap:9px}
+.receipt-review-row{padding:12px;border:1px solid #e9e1d7;border-radius:8px;background:#fff}
+.receipt-review-top{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px}
+.receipt-review-top input[type=checkbox]{width:17px;height:17px;accent-color:var(--wine)}
+.receipt-review-top input[type=text],.receipt-field input,.receipt-field select{width:100%;min-width:0;height:36px;padding:0 9px;border:1px solid var(--line-strong);border-radius:5px;background:#fff;color:var(--ink);font:12px var(--sans)}
+.receipt-review-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0 30px}
+.receipt-field{display:flex;min-width:0;flex-direction:column;gap:4px}
+.receipt-field>span{color:var(--muted);font-size:10px;line-height:1.3}
+.receipt-review-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}
+.receipt-review-actions button{min-height:39px;padding:0 13px;border-radius:6px;font-size:12px;font-weight:650}
+.receipt-cancel-button{border:1px solid var(--line-strong);background:#fff;color:var(--ink-2)}
+.receipt-add-button{border:1px solid var(--wine);background:var(--wine);color:#fff}
+.receipt-add-button:disabled{opacity:.55;cursor:wait}
+.shopping-family-note{margin-top:3px;color:var(--brass-ink);font-size:11.5px;line-height:1.4}
+@media(max-width:760px){.receipt-review-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.receipt-import{margin:14px 12px;padding:14px}.receipt-import-head{align-items:flex-start;flex-direction:column}.receipt-upload-button{width:100%}.receipt-review-fields{margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr))}.receipt-review-actions{flex-direction:column-reverse}.receipt-review-actions button{width:100%}.shopping-card .card-head{align-items:flex-start;flex-wrap:wrap}}
