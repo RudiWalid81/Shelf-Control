@@ -68,12 +68,17 @@ und `icons/icon.svg`.
 
 Über das Konto-Menü lässt sich der Familienmodus öffnen. Ein Einladungscode ist
 7 Tage gültig und kann bis zu fünfmal verwendet werden. Beim Beitritt werden die
-eigenen Artikel und Lagerorte in den gemeinsamen Haushalt übernommen. Artikel und
-Lagerorte werden anschließend über Supabase Realtime zwischen den Mitgliedern
-synchronisiert. Einkaufsliste und gemerkte Barcode-Produkte bleiben vorerst
-kontoindividuell.
+eigenen Artikel und Lagerorte in den gemeinsamen Haushalt übernommen. Artikel,
+Lagerorte, Einkaufsliste und Mindestbestände werden anschließend über Supabase
+Realtime zwischen den Mitgliedern synchronisiert. Die Einkaufsliste ist damit für
+alle Mitglieder desselben Haushalts gemeinsam sichtbar und bearbeitbar. Gemerkte
+Barcode-Produkte bleiben kontoindividuell.
 
-Die Datenbank-Erweiterungen liegen in `supabase/family_notifications.sql` und anschließend `supabase/family_security_hardening.sql`. Für bereits bestehende Installationen enthält `supabase/push_cron_update.sql` die Aktualisierung des täglichen Push-Aufrufs.
+Die Datenbank-Erweiterungen müssen in dieser Reihenfolge ausgeführt werden:
+`supabase/family_notifications.sql`, anschließend
+`supabase/family_security_hardening.sql` und danach
+`supabase/shared_family_shopping.sql`. Für bereits bestehende Installationen enthält
+`supabase/push_cron_update.sql` die Aktualisierung des täglichen Push-Aufrufs.
 
 ## MHD-Push-Erinnerungen
 
@@ -89,4 +94,4 @@ stehen.
 
 ## Kassenbon-Erkennung
 
-In der Einkaufsliste kann ein Kassenbon fotografiert oder als Bild ausgewählt werden. Die Texterkennung läuft lokal im Browser mit Tesseract.js; das Bild wird nicht an einen Server hochgeladen. Erkannte Produktnamen und Mengen werden vor der Übernahme einzeln angezeigt und können bearbeitet werden. Da ein Kassenbon normalerweise kein Mindesthaltbarkeitsdatum enthält, muss das MHD für jeden übernommenen Artikel anhand der Verpackung ergänzt werden. Die SQL-Erweiterung für die gemeinsame Einkaufsliste liegt in \`supabase/shared_family_shopping.sql\`.
+In der Einkaufsliste kann ein Kassenbon fotografiert oder als Bild ausgewählt werden. Die Texterkennung läuft lokal im Browser mit Tesseract.js; das Bild wird nicht an einen Server hochgeladen. Erkannte Produktnamen und Mengen werden vor der Übernahme einzeln angezeigt und können bearbeitet werden. Kategorie, Lagerort und MHD lassen sich in der Prüfübersicht ergänzen. Da ein Kassenbon normalerweise kein Mindesthaltbarkeitsdatum enthält, muss das MHD für jeden übernommenen Artikel anhand der Verpackung ergänzt werden. Erst nach dieser Prüfung werden die ausgewählten Produkte ins Lager übernommen.
