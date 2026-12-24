@@ -1,8 +1,4 @@
 -- Shared family shopping list and stock thresholds.
--- The household key is the single uniqueness scope; the old per-user keys
--- would prevent the same account from creating the same product after leaving a household.
-drop index if exists public.shopping_list_user_id_product_key_key;
-alter table public.stock_thresholds drop constraint if exists stock_thresholds_pkey;
 -- Run after family_notifications.sql and family_security_hardening.sql.
 
 alter table public.shopping_list
@@ -317,5 +313,68 @@ begin
 
   update public.household_invites set uses = uses + 1 where code = invite_row.code;
   return target_hid;
+end;
+$$;
+
+
+-- Preserve the old household list when a member leaves. Rows created by the
+-- departing member are reassigned to a remaining member; if no one remains,
+-- they follow the departing user into the new private household.
+create or replace function public.leave_household()
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  old_hid uuid;
+  new_hid uuid;
+  successor uuid;
+begin
+  if uid is null then raise exception 'Anmeldung erforderlich'; end if;
+  old_hid := public.ensure_my_household();
+
+  select user_id into successor
+  from public.household_members
+  where household_id = old_hid and user_id <> uid
+  order by created_at
+  limit 1;
+
+  if exists (
+    select 1 from public.household_members
+    where household_id = old_hid and user_id = uid and role = 'owner'
+  ) and successor is not null then
+    update public.household_members set role = 'owner'
+    where household_id = old_hid and user_id = successor;
+  end if;
+
+  insert into public.households(name, created_by)
+  values ('Mein Haushalt', uid)
+  returning id into new_hid;
+
+  if successor is not null then
+    update public.shopping_list
+    set user_id = successor
+    where user_id = uid and household_id = old_hid;
+    update public.stock_thresholds
+    set user_id = successor
+    where user_id = uid and household_id = old_hid;
+  else
+    update public.shopping_list
+    set household_id = new_hid
+    where user_id = uid and household_id = old_hid;
+    update public.stock_thresholds
+    set household_id = new_hid
+    where user_id = uid and household_id = old_hid;
+  end if;
+
+  delete from public.household_members where household_id = old_hid and user_id = uid;
+  insert into public.household_members(household_id, user_id, role)
+  values (new_hid, uid, 'owner');
+
+  update public.items set family_id = new_hid where user_id = uid;
+  update public.storage_locations set family_id = new_hid where user_id = uid;
+  return new_hid;
 end;
 $$;
