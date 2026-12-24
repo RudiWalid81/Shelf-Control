@@ -66,77 +66,23 @@
         let name = String(rawName || "").trim();
         let place = "";
         let section = "";
+        const escapeRegex = value => String(value).replace(/[.*+?^$()|[\]\\]/g, "\\$&");
         const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
         for (const candidate of orderedPlaces) {
-            const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    function parseSpokenStorage(rawName) {
-        let name = String(rawName || "").trim();
-        let place = "";
-        let section = "";
-        const sectionPatterns = [
-            ["Schublade 1", /(?:in\s+)?(?:der\s+)?schublade\s+(?:eins|1)\b/i],
-            ["Schublade 2", /(?:in\s+)?(?:der\s+)?schublade\s+(?:zwei|2)\b/i],
-            ["Kühlschranktür", /(?:in\s+)?(?:der\s+)?kühlschranktür\b/i],
-            ["Oberes Fach", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
-            ["Mittleres Fach", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
-            ["Unteres Fach", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
-        ];
-        for (const [label, pattern] of sectionPatterns) {
-            if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
-        }
-        if (/^Schublade/.test(section)) name = name.replace(/\b(?:oben|unten|mittig|in)\b/gi, " ").replace(/\s+/g, " ").trim();
-        const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
-        for (const candidate of orderedPlaces) {
-            const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\]\\]/g, "\\    async function execute(raw) {") + "\\b", "i");
-            if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
-        }
-        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der)\b/gi, " ").replace(/\s+/g, " ").trim();
-        if (!place && section) {
-            const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
-            if (fridges.length === 1) place = fridges[0].name;
-        }
-        return { name, place, section };
-    }
-") + "\\b", "i");
+            const pattern = new RegExp("\\b" + escapeRegex(candidate.name) + "\\b", "i");
             if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
         }
         const candidates = [];
         storageLocations.forEach(location => {
             const sections = Array.isArray(location.sections) && location.sections.length
-                ? location.sections.map(section => section.label) : (/kühlschrank|kuhlschrank|fridge/i.test(location.name)
+                ? location.sections.map(section => section.label)
+                : (/kühlschrank|kuhlschrank|fridge/i.test(location.name)
                     ? ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"] : []);
             sections.forEach(label => candidates.push({ place: location.name, label }));
         });
         candidates.sort((a,b) => b.label.length-a.label.length);
         for (const candidate of candidates) {
-            const pattern = new RegExp("(?:\\bin\\s+(?:der|dem|die|das)\\s+|\\bim\\s+|\\bins?\\s+)?"+candidate.label.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    function parseSpokenStorage(rawName) {
-        let name = String(rawName || "").trim();
-        let place = "";
-        let section = "";
-        const sectionPatterns = [
-            ["Schublade 1", /(?:in\s+)?(?:der\s+)?schublade\s+(?:eins|1)\b/i],
-            ["Schublade 2", /(?:in\s+)?(?:der\s+)?schublade\s+(?:zwei|2)\b/i],
-            ["Kühlschranktür", /(?:in\s+)?(?:der\s+)?kühlschranktür\b/i],
-            ["Oberes Fach", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
-            ["Mittleres Fach", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
-            ["Unteres Fach", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
-        ];
-        for (const [label, pattern] of sectionPatterns) {
-            if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
-        }
-        if (/^Schublade/.test(section)) name = name.replace(/\b(?:oben|unten|mittig|in)\b/gi, " ").replace(/\s+/g, " ").trim();
-        const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
-        for (const candidate of orderedPlaces) {
-            const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\]\\]/g, "\\    async function execute(raw) {") + "\\b", "i");
-            if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
-        }
-        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der)\b/gi, " ").replace(/\s+/g, " ").trim();
-        if (!place && section) {
-            const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
-            if (fridges.length === 1) place = fridges[0].name;
-        }
-        return { name, place, section };
-    }
-")+"\\b", "i");
+            const pattern = new RegExp("(?:\\bin\\s+(?:der|dem|die|das)\\s+|\\bim\\s+|\\bins?\\s+)?" + escapeRegex(candidate.label) + "\\b", "i");
             if (pattern.test(name)) {
                 section = candidate.label;
                 if (!place) place = candidate.place;
@@ -161,6 +107,7 @@
         }
         return { name, place, section };
     }
+
     async function execute(raw) {
         const command = clean(raw);
         el("voiceTranscript").textContent = "Erkannt: „" + raw + "“";
