@@ -91,9 +91,11 @@
         }
         if (!section) {
             const positionPatterns = [
-                ["oben", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
-                ["mitte", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
-                ["unten", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
+                ["shelf-top", /(?:ganz\s+)?oben(?:es?\s+fach)?\b|ober(?:e|en|es)\s+(?:ablage|fach|regalbrett)\b/i],
+                ["shelf-middle", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
+                ["shelf-bottom", /(?:ganz\s+)?unten(?:es?\s+fach)?\b|unter(?:e|en|es)\s+(?:ablage|fach|regalbrett)\b/i],
+                ["drawer-top", /ober(?:e|en|es|ste|sten)\s+schublade\b/i],
+                ["drawer-bottom", /unter(?:e|en|es|ste|sten)\s+schublade\b/i]
             ];
             for (const [position, pattern] of positionPatterns) {
                 if (!pattern.test(name)) continue;
@@ -102,11 +104,13 @@
                     : (storageLocations.filter(location => Array.isArray(location.sections) && location.sections.length).length === 1
                         ? storageLocations.find(location => Array.isArray(location.sections) && location.sections.length) : null);
                 if (targetLocation) {
-                    const shelves = targetLocation.sections.filter(entry => entry.type === "shelf" || entry.type === "rack");
-                    const index = position === "oben" ? 0 : position === "mitte" ? 1 : 2;
-                    if (shelves[index]) { section = shelves[index].label; place = targetLocation.name; }
+                    const drawer = position.startsWith("drawer");
+                    const available = targetLocation.sections.filter(entry => drawer
+                        ? entry.type === "drawer" : entry.type === "shelf" || entry.type === "rack");
+                    const index = position.endsWith("top") ? 0 : position.endsWith("middle") ? 1 : available.length - 1;
+                    if (available[index]) { section = available[index].label; place = targetLocation.name; }
                 }
-                if (!section) section = position === "oben" ? "Oberes Fach" : position === "mitte" ? "Mittleres Fach" : "Unteres Fach";
+                if (!section) section = position.includes("drawer") ? "Schublade" : position === "shelf-top" ? "Oberes Fach" : position === "shelf-middle" ? "Mittleres Fach" : "Unteres Fach";
                 name = name.replace(pattern, " ").trim();
                 break;
             }
