@@ -4,36 +4,25 @@
     let events = [];
     let loaded = false;
     const generalSections = ["Oben", "Mitte", "Unten"];
-    const defaultFridgeSections = [
-        { label: "Oberes Fach", type: "shelf" }, { label: "Mittleres Fach", type: "shelf" },
-        { label: "Unteres Fach", type: "shelf" }, { label: "Schublade 1", type: "drawer" },
-        { label: "Schublade 2", type: "drawer" }, { label: "Kühlschranktür", type: "door" }
-    ];
-    const isFridge = place => /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""));
     const sectionsFor = place => {
-        if (!isFridge(place)) return generalSections;
         const location = storageLocations.find(entry => entry.name === place);
         const configured = Array.isArray(location?.sections) ? location.sections : [];
-        return configured.length ? configured.map(section => section.label) : defaultFridgeSections.map(section => section.label);
+        return configured.length ? configured.map(section => section.label) : generalSections;
     };
     const sectionForItem = (item, place) => {
         const sections = sectionsFor(place);
         const current = item.storage_section || "";
         if (sections.includes(current)) return current;
-        if (isFridge(place)) {
-            const location = storageLocations.find(entry => entry.name === place);
-            const configured = Array.isArray(location?.sections) && location.sections.length ? location.sections : defaultFridgeSections;
-            const shelves = configured.filter(entry => entry.type === "shelf").map(entry => entry.label);
-            const legacy = {
-                Oben: shelves[0],
-                Mitte: shelves[1] || shelves[0],
-                Unten: shelves[2] || shelves[shelves.length - 1]
-            };
+        const location = storageLocations.find(entry => entry.name === place);
+        const configured = Array.isArray(location?.sections) ? location.sections : [];
+        if (configured.length) {
+            const shelves = configured.filter(entry => entry.type === "shelf" || entry.type === "rack").map(entry => entry.label);
+            const legacy = { Oben: shelves[0], Mitte: shelves[1] || shelves[0], Unten: shelves[2] || shelves[shelves.length - 1] };
             return legacy[current] || sections[0];
         }
         return generalSections.includes(current) ? current : "Mitte";
     };
-    const iconFor = item => {
+        const iconFor = item => {
         const value = (String(item.name || "") + " " + String(item.category || "")).toLocaleLowerCase("de-DE");
         const common = 'viewBox="0 0 48 48" role="img" aria-hidden="true" focusable="false"';
         const wrap = (body) => '<svg class="food-illustration" ' + common + ' xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
