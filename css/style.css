@@ -2706,3 +2706,16 @@ button.account-settings-trigger:hover {
 .primary-nav { position: relative; z-index: 21; pointer-events: auto; }
 .primary-nav-link { position: relative; z-index: 22; pointer-events: auto; cursor: pointer; }
 .primary-nav-link > * { pointer-events: none; }
+
+
+/* Fach-Unterkategorien, Kühlschrankgrafik und Lebensmittel-Symbole */
+.storage-zone-fridge{background:linear-gradient(155deg,#fffefa 0%,#f2f5f2 100%)}
+.storage-zone-fridge .storage-shelf{border-style:solid;border-color:#d8e0d9;background:linear-gradient(180deg,#ffffff,#f6f8f5)}
+.storage-zone-fridge .storage-shelf-label{color:#536b5b}
+.storage-food{gap:8px;min-height:43px;padding:6px 9px}
+.storage-food-icon{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:#f5efe5;font-size:18px}
+.storage-food-name{font-weight:600}
+.storage-food>strong{color:#8a765e;font-size:10px;font-weight:650}
+.storage-food select{max-width:118px;min-height:27px;padding:3px 4px;font-size:10px}
+#storageSection:disabled{background:#f5f1eb;color:#9a8d7e}
+@media(max-width:520px){.storage-food{width:100%;justify-content:flex-start}.storage-food select{margin-left:auto;max-width:112px}.storage-food-name{min-width:0;overflow-wrap:anywhere}}
