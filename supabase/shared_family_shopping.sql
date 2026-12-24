@@ -223,3 +223,95 @@ begin
     alter publication supabase_realtime add table public.stock_thresholds;
   end if;
 end $$;
+
+
+-- Rejoin-safe household transfer: preserve a member's earlier shared entry
+-- if the same account later rejoins that household.
+create or replace function public.join_household(p_code text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := (select auth.uid());
+  old_hid uuid;
+  target_hid uuid;
+  invite_row public.household_invites%rowtype;
+begin
+  if uid is null then raise exception 'Anmeldung erforderlich'; end if;
+  old_hid := public.ensure_my_household();
+  select * into invite_row
+  from public.household_invites
+  where code = upper(trim(p_code)) and expires_at > now() and uses < max_uses
+  for update;
+  if not found then raise exception 'Einladungscode ungültig oder abgelaufen'; end if;
+  target_hid := invite_row.household_id;
+  if target_hid = old_hid then raise exception 'Du bist bereits Mitglied dieses Haushalts'; end if;
+
+  delete from public.household_members where user_id = uid;
+  insert into public.household_members(household_id, user_id, role)
+  values (target_hid, uid, 'member');
+  update public.items set family_id = target_hid where user_id = uid;
+  update public.storage_locations set family_id = target_hid where user_id = uid;
+
+  update public.shopping_list source_row
+  set amount = least(999, source_row.amount + target_row.amount),
+      checked = source_row.checked and target_row.checked,
+      source = case when source_row.source = 'manual' or target_row.source = 'manual' then 'manual' else 'automatic' end,
+      updated_at = greatest(source_row.updated_at, target_row.updated_at)
+  from public.shopping_list target_row
+  where source_row.user_id = uid and source_row.household_id = old_hid
+    and target_row.user_id = uid and target_row.household_id = target_hid
+    and target_row.product_key = source_row.product_key;
+
+  delete from public.shopping_list target_row
+  using public.shopping_list source_row
+  where source_row.user_id = uid and source_row.household_id = old_hid
+    and target_row.user_id = uid and target_row.household_id = target_hid
+    and target_row.product_key = source_row.product_key;
+
+  update public.stock_thresholds source_row
+  set min_amount = greatest(source_row.min_amount, target_row.min_amount)
+  from public.stock_thresholds target_row
+  where source_row.user_id = uid and source_row.household_id = old_hid
+    and target_row.user_id = uid and target_row.household_id = target_hid
+    and target_row.product_key = source_row.product_key;
+
+  delete from public.stock_thresholds target_row
+  using public.stock_thresholds source_row
+  where source_row.user_id = uid and source_row.household_id = old_hid
+    and target_row.user_id = uid and target_row.household_id = target_hid
+    and target_row.product_key = source_row.product_key;
+
+  with moved as (
+    delete from public.shopping_list
+    where user_id = uid and household_id = old_hid
+    returning user_id, product_key, product_name, amount, checked, source, created_at, updated_at
+  )
+  insert into public.shopping_list(user_id, household_id, product_key, product_name, amount, checked, source, created_at, updated_at)
+  select user_id, target_hid, product_key, product_name, amount, checked, source, created_at, updated_at
+  from moved
+  on conflict (household_id, product_key) do update
+    set amount = least(999, public.shopping_list.amount + excluded.amount),
+        checked = public.shopping_list.checked and excluded.checked,
+        source = case when public.shopping_list.source = 'manual' or excluded.source = 'manual' then 'manual' else 'automatic' end,
+        updated_at = greatest(public.shopping_list.updated_at, excluded.updated_at);
+
+  with moved as (
+    delete from public.stock_thresholds
+    where user_id = uid and household_id = old_hid
+    returning user_id, product_key, product_name, category, min_amount, created_at
+  )
+  insert into public.stock_thresholds(user_id, household_id, product_key, product_name, category, min_amount, created_at)
+  select user_id, target_hid, product_key, product_name, category, min_amount, created_at
+  from moved
+  on conflict (household_id, product_key) do update
+    set min_amount = greatest(public.stock_thresholds.min_amount, excluded.min_amount),
+        product_name = excluded.product_name,
+        category = excluded.category;
+
+  update public.household_invites set uses = uses + 1 where code = invite_row.code;
+  return target_hid;
+end;
+$$;
