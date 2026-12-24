@@ -4,7 +4,7 @@
     const rootId = "storage3DCanvasWrap";
     let renderer = null, scene = null, camera = null, frame = 0;
     let activePlace = "", foodMeshes = [], shelfTargets = [], drawerGroups = [];
-    let selectedMesh = null, pointerDown = null, dragPlane = null, raycaster = null, pointer = null;
+    let selectedMesh = null, selectedGroup = null, pointerDown = null, dragPlane = null, raycaster = null, pointer = null;
     let animationId = 0, selectedItemId = null, currentData = null;
     const THREE = window.THREE;
 
@@ -49,7 +49,7 @@
         }
         renderer = null; scene = null; camera = null;
         foodMeshes = []; shelfTargets = []; drawerGroups = [];
-        selectedMesh = null; selectedItemId = null;
+        selectedMesh = null; selectedGroup = null; selectedItemId = null;
     }
     function showSelection(item) {
         const panel = document.getElementById("storage3DSelection");
@@ -221,22 +221,23 @@
         }
         if (hit.userData.type === "food") {
             selectedMesh = hit;
+            selectedGroup = hit.parent;
             renderer.domElement.setPointerCapture(event.pointerId);
             const item = currentData.items.find(entry => entry.id === hit.userData.id);
             showSelection(item || null);
         }
     }
     function onPointerMove(event) {
-        if (!selectedMesh || !pointerDown || !renderer) return;
+        if (!selectedMesh || !selectedGroup || !pointerDown || !renderer) return;
         if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < 5) return;
         setPointer(event);
-        const world = selectedMesh.getWorldPosition(new THREE.Vector3());
+        const world = selectedGroup.getWorldPosition(new THREE.Vector3());
         dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.y);
         const point = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(dragPlane, point)) {
-            selectedMesh.parent.worldToLocal(point);
-            selectedMesh.position.x = point.x;
-            selectedMesh.position.z = point.z;
+            selectedGroup.parent.worldToLocal(point);
+            selectedGroup.position.x = point.x;
+            selectedGroup.position.z = point.z;
         }
     }
     async function onPointerUp(event) {
@@ -247,14 +248,14 @@
             const targets = raycaster.intersectObjects(shelfTargets, false);
             if (targets.length && selectedMesh.userData.section !== targets[0].object.userData.section) {
                 const id = selectedMesh.userData.id, section = targets[0].object.userData.section;
-                selectedMesh = null; pointerDown = null;
+                selectedMesh = null; selectedGroup = null; pointerDown = null;
                 showSelection(null);
                 const ok = await window.shelfStorage3DMoveItem(id, section);
                 if (ok) { window.showToast && window.showToast("Lebensmittel verschoben"); renderActive(); }
                 return;
             }
         }
-        selectedMesh = null; pointerDown = null;
+        selectedMesh = null; selectedGroup = null; pointerDown = null;
     }
     function renderActive() {
         if (!activePlace || !window.shelfStorage3DData) return;
