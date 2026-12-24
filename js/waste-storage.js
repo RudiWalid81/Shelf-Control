@@ -13,12 +13,12 @@
         catch (_) { return []; }
     }
     async function householdId() {
-        if (!window.db || !window.currentUser) return null;
+        if (!db || !currentUser) return null;
         const { data } = await db.from("household_members").select("household_id").eq("user_id", currentUser.id).maybeSingle();
         return data?.household_id || null;
     }
     async function loadEvents() {
-        if (window.demoMode || !window.cloudEnabled || !window.db || !window.currentUser) {
+        if (demoMode || !cloudEnabled || !window.db || !window.currentUser) {
             events = readLocal(); loaded = true; return;
         }
         const { data, error } = await db.from("waste_events").select("*").order("created_at", { ascending: false }).limit(500);
