@@ -86,13 +86,13 @@
             amount: Number(item.amount) || 1, outcome, reason: reason || "",
             created_at: new Date().toISOString()
         };
-        if (window.demoMode) { events.unshift(row); return true; }
-        if (!window.cloudEnabled || !window.db || !window.currentUser) {
+        if (demoMode) { events.unshift(row); return true; }
+        if (!cloudEnabled || !db || !currentUser) {
             events.unshift(row); localStorage.setItem(localKey, JSON.stringify(events)); return true;
         }
         const family_id = await householdId();
         const { error } = await db.from("waste_events").insert({
-            user_id: currentUser.id, household_id, item_name: row.item_name,
+            user_id: currentUser.id, item_name: row.item_name,
             category: row.category, amount: row.amount, outcome, reason: row.reason, family_id
         });
         if (error) { console.error(error); showToast("Die Entnahme wurde nicht gespeichert. Bitte SQL-Migration ausführen."); return false; }
@@ -137,7 +137,7 @@
     async function setSection(item, section) {
         const previous = item.storage_section || "";
         item.storage_section = section;
-        if (window.demoMode || !window.cloudEnabled) save();
+        if (demoMode || !cloudEnabled) save();
         else {
             const { error } = await db.from("items").update({ storage_section: section }).eq("id", item.id);
             if (error) { item.storage_section = previous; showToast("Fach konnte nicht gespeichert werden."); renderMap(); return false; }
