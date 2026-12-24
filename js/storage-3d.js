@@ -172,19 +172,21 @@
                 const drawerGroup = new THREE.Group();
                 drawerGroup.position.z = -0.22;
                 holder.add(drawerGroup);
-                const drawerFloor = addBox(drawerGroup, 2.95, 0.12, 1.72, 0, -0.12, 0.02, material(0xc7bdae), { type: "target", section: section.label });
+                const drawerFloor = addBox(drawerGroup,2.95,0.12,1.72,0,-0.12,0.02,material(0xd7e0df,0.22,0.05,{transparent:true,opacity:0.82}),{type:"target",section:section.label});
                 shelfTargets.push(drawerFloor);
-                addBox(drawerGroup, 0.09, 0.38, 1.72, -1.43, 0.02, 0.02, material(0xc9beaf));
-                addBox(drawerGroup, 0.09, 0.38, 1.72, 1.43, 0.02, 0.02, material(0xc9beaf));
-                addBox(drawerGroup, 2.95, 0.38, 0.10, 0, 0.02, -0.80, material(0xc9beaf));
-                const front = addBox(drawerGroup, 3.0, 0.43, 0.12, 0, 0.02, 0.90, material(0xeee7dd), { type: "drawer", section: section.label });
-                addBox(drawerGroup, 0.62, 0.055, 0.045, 0, 0.02, 0.975, material(0x9c866e));
+                const clearPlastic=material(0xcbd8d7,0.18,0.02,{transparent:true,opacity:0.48});
+                addBox(drawerGroup,0.075,0.36,1.72,-1.43,0.02,0.02,clearPlastic);
+                addBox(drawerGroup,0.075,0.36,1.72,1.43,0.02,0.02,clearPlastic);
+                addBox(drawerGroup,2.95,0.36,0.075,0,0.02,-0.80,clearPlastic);
+                const front=addBox(drawerGroup,3.0,0.40,0.09,0,0.02,0.90,material(0xdce5e2,0.22,0.05,{transparent:true,opacity:0.62}),{type:"drawer",section:section.label});
+                addBox(drawerGroup,0.72,0.045,0.045,0,0.02,0.97,steel);
                 drawerGroups.push({ group: drawerGroup, open: false, target: -0.22, front, section: section.label });
                 const content = new THREE.Group(); content.position.set(0, 0.04, 0.02); drawerGroup.add(content);
                 const list = data.items.filter(item => item.section === section.label);
                 list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
             } else {
-                const shelf = addBox(holder, 3.10, 0.16, 1.86, 0, -0.08, 0, material(0xc8bdae), { type: "target", section: section.label });
+                const shelf = addBox(holder,3.10,0.10,1.86,0,-0.08,0,material(0xdce4e2,0.2,0.08,{transparent:true,opacity:0.78}),{type:"target",section:section.label});
+                addBox(holder,3.12,0.035,0.055,0,-0.02,0.91,steel);
                 shelfTargets.push(shelf);
                 const label = makeLabel(section.label, 1.25); label.position.set(-1.22, 0.10, 0.99); holder.add(label);
                 const content = new THREE.Group(); content.position.set(0, 0.02, 0.03); holder.add(content);
