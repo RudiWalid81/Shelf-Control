@@ -77,12 +77,17 @@
         for (const [label, pattern] of sectionPatterns) {
             if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
         }
+        if (/^Schublade/.test(section)) name = name.replace(/\b(?:oben|unten|mittig|in)\b/gi, " ").replace(/\s+/g, " ").trim();
         const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
         for (const candidate of orderedPlaces) {
             const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\]\\]/g, "\\    async function execute(raw) {") + "\\b", "i");
             if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
         }
         name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der)\b/gi, " ").replace(/\s+/g, " ").trim();
+        if (!place && section) {
+            const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
+            if (fridges.length === 1) place = fridges[0].name;
+        }
         return { name, place, section };
     }
 
@@ -212,11 +217,12 @@
         if (m) {
             const target = parseSpokenStorage(m[2]);
             const item = findUnique(m[1]); if (!item) return;
-            if (!target.place) { say("Diesen Lagerort kenne ich nicht. Deine Lagerorte sind: " + storageLocations.map(x => x.name).join(", ")); return; }
-            const patch = { place: target.place };
+            const destination = target.place || (target.section ? item.place : "");
+            if (!destination) { say("Bitte nenne auch den Lagerort. Deine Lagerorte sind: " + storageLocations.map(x => x.name).join(", ")); return; }
+            const patch = { place: destination };
             if (target.section) patch.storage_section = target.section;
             const ok = await saveVoicePatch(item, patch);
-            say(ok ? item.name + " liegt jetzt in " + target.place + (target.section ? ", " + target.section : "") + "." : "Der Lagerort konnte nicht geändert werden.");
+            say(ok ? item.name + " liegt jetzt in " + destination + (target.section ? ", " + target.section : "") + "." : "Der Lagerort konnte nicht geändert werden.");
             return;
         }
         m = raw.match(/^(?:erhöhe|erhoehe|reduziere|verringere)\s+(?:die menge von )?(.+?)(?:\s+um (\d+))?$/i);
