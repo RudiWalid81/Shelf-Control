@@ -294,7 +294,7 @@ function createStoragePhotoControls(rows, location) {
     const photoPanel = document.createElement("div");
     photoPanel.className = "storage-photo-panel";
     const title = document.createElement("strong"); title.textContent = "Aufteilung per Foto erkennen";
-    const help = document.createElement("p"); help.textContent = "Fotografiere das geöffnete Möbelstück möglichst frontal und mit sichtbaren Fächern. Die KI macht Vorschläge, die du vor dem Speichern prüfen kannst.";
+    const help = document.createElement("p"); help.textContent = "Fotografiere das geöffnete Möbelstück möglichst frontal und mit sichtbaren Fächern. Das Foto wird zur Analyse an Gemini gesendet, nicht in Shelf Control gespeichert. Die KI macht Vorschläge, die du vor dem Speichern prüfen kannst.";
     const input = document.createElement("input");
     input.type = "file"; input.accept = "image/*"; input.capture = "environment";
     input.className = "storage-photo-input"; input.setAttribute("aria-label", "Foto vom Lagerort auswählen oder aufnehmen");
@@ -302,6 +302,7 @@ function createStoragePhotoControls(rows, location) {
     input.addEventListener("change", async () => {
         const file = input.files && input.files[0];
         if (!file) return;
+        if (!db || !currentUser || demoMode) { showToast("Die Fotoerkennung benötigt ein angemeldetes Konto."); input.value = ""; return; }
         if (!file.type.startsWith("image/")) { showToast("Bitte wähle ein Bild aus."); input.value = ""; return; }
         if (file.size > 12 * 1024 * 1024) { showToast("Das Foto darf höchstens 12 MB groß sein."); input.value = ""; return; }
         input.disabled = true; status.textContent = "Foto wird vorbereitet …";
