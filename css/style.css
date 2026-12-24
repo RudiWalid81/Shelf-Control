@@ -2699,3 +2699,10 @@ button.account-settings-trigger:hover {
 .storage-empty{color:#9a8d7e;font-size:11px;font-style:italic}
 .storage-map-hint{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.5}
 @media(max-width:650px){.waste-dashboard,.storage-map-card{margin:14px 0;padding:16px}.waste-heading,.storage-map-heading{flex-direction:column}.waste-metrics{gap:8px}.waste-metric{padding:13px}.waste-metric strong{font-size:24px}.storage-zones{grid-template-columns:1fr}.waste-bar-row{grid-template-columns:90px minmax(0,1fr) 32px;gap:7px}}
+
+
+/* Navigation immer oberhalb angrenzender Bereiche und sicher anklickbar */
+.primary-nav-wrap { position: relative; z-index: 20; }
+.primary-nav { position: relative; z-index: 21; pointer-events: auto; }
+.primary-nav-link { position: relative; z-index: 22; pointer-events: auto; cursor: pointer; }
+.primary-nav-link > * { pointer-events: none; }
