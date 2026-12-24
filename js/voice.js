@@ -62,6 +62,35 @@
         render();
         return true;
     }
+    function parseSpokenStorage(rawName) {
+        let name = String(rawName || "").trim();
+        let place = "";
+        let section = "";
+        const sectionPatterns = [
+            ["Schublade 1", /(?:in\s+)?(?:der\s+)?schublade\s+(?:eins|1)\b/i],
+            ["Schublade 2", /(?:in\s+)?(?:der\s+)?schublade\s+(?:zwei|2)\b/i],
+            ["Kühlschranktür", /(?:in\s+)?(?:der\s+)?kühlschranktür\b/i],
+            ["Oberes Fach", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
+            ["Mittleres Fach", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
+            ["Unteres Fach", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
+        ];
+        for (const [label, pattern] of sectionPatterns) {
+            if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
+        }
+        if (/^Schublade/.test(section)) name = name.replace(/\b(?:oben|unten|mittig|in)\b/gi, " ").replace(/\s+/g, " ").trim();
+        const orderedPlaces = [...storageLocations].sort((a,b) => b.name.length-a.name.length);
+        for (const candidate of orderedPlaces) {
+            const pattern = new RegExp("\\b" + candidate.name.replace(/[.*+?^${}()|[\]\\]/g, "\\    async function execute(raw) {") + "\\b", "i");
+            if (pattern.test(name)) { place = candidate.name; name = name.replace(pattern, " ").trim(); break; }
+        }
+        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der)\b/gi, " ").replace(/\s+/g, " ").trim();
+        if (!place && section) {
+            const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
+            if (fridges.length === 1) place = fridges[0].name;
+        }
+        return { name, place, section };
+    }
+
     async function execute(raw) {
         const command = clean(raw);
         el("voiceTranscript").textContent = "Erkannt: „" + raw + "“";
@@ -83,6 +112,8 @@
                 const form = el("itemForm");
                 el("name").value = action.item.name; el("amount").value = action.item.amount;
                 el("date").value = action.item.date; el("place").value = action.item.place || "";
+                if (typeof renderStorageSectionOptions === "function") renderStorageSectionOptions(action.item.storage_section || "");
+                if (el("storageSection")) el("storageSection").value = action.item.storage_section || "";
                 setShelfView("lager");
                 if (form.reportValidity()) { form.requestSubmit(); say(action.item.name + " wird hinzugefügt."); }
                 else say("Bitte ergänze noch die fehlenden Pflichtangaben im Formular.");
@@ -149,14 +180,19 @@
         }
         m = raw.match(/^(?:füge|fuege|lege)\s+(?:(\d+)\s+)?(.+?)\s+hinzu(?:\s+(?:haltbar bis|bis zum|bis)\s+(.+))?$/i);
         if (m) {
-            const name = m[2].replace(/\s+(?:haltbar bis|bis zum|bis)\s+.*$/i, "").trim();
+            let name = m[2].replace(/\s+(?:haltbar bis|bis zum|bis)\s+.*$/i, "").trim();
             const date = spokenDate(raw);
+            const spokenStorage = parseSpokenStorage(name);
+            name = spokenStorage.name;
             setShelfView("lager"); el("name").value = name; el("amount").value = m[1] || 1;
+            el("place").value = spokenStorage.place || "";
+            if (typeof renderStorageSectionOptions === "function") renderStorageSectionOptions(spokenStorage.section || "");
+            if (el("storageSection")) el("storageSection").value = spokenStorage.section || "";
             if (date) {
-                pendingConfirmation = { type: "add", item: { name, amount: Number(m[1] || 1), date, place: "" } };
+                pendingConfirmation = { type: "add", item: { name, amount: Number(m[1] || 1), date, place: spokenStorage.place || "", storage_section: spokenStorage.section || "" } };
                 say("Ich habe das MHD " + new Date(date + "T00:00:00").toLocaleDateString("de-DE") + " erkannt. Soll ich " + name + " hinzufügen? Sage ja oder abbrechen.");
             } else {
-                pendingAdd = { name, amount: Number(m[1] || 1), place: "" };
+                pendingAdd = { name, amount: Number(m[1] || 1), place: spokenStorage.place || "", storage_section: spokenStorage.section || "" };
                 say("Welches Mindesthaltbarkeitsdatum hat " + name + "? Du kannst zum Beispiel dreißigster Dezember zweitausendsechsundzwanzig sagen.");
             }
             return;
@@ -179,11 +215,14 @@
         }
         m = raw.match(/^(?:verschiebe|lagere) (.+?) (?:in|nach) (.+)$/i);
         if (m) {
+            const target = parseSpokenStorage(m[2]);
             const item = findUnique(m[1]); if (!item) return;
-            const place = storageLocations.find(location => clean(location.name) === clean(m[2]));
-            if (!place) { say("Diesen Lagerort kenne ich nicht. Deine Lagerorte sind: " + storageLocations.map(x => x.name).join(", ")); return; }
-            const ok = await saveVoicePatch(item, { place: place.name });
-            say(ok ? item.name + " liegt jetzt in " + place.name + "." : "Der Lagerort konnte nicht geändert werden.");
+            const destination = target.place || (target.section ? item.place : "");
+            if (!destination) { say("Bitte nenne auch den Lagerort. Deine Lagerorte sind: " + storageLocations.map(x => x.name).join(", ")); return; }
+            const patch = { place: destination };
+            if (target.section) patch.storage_section = target.section;
+            const ok = await saveVoicePatch(item, patch);
+            say(ok ? item.name + " liegt jetzt in " + destination + (target.section ? ", " + target.section : "") + "." : "Der Lagerort konnte nicht geändert werden.");
             return;
         }
         m = raw.match(/^(?:erhöhe|erhoehe|reduziere|verringere)\s+(?:die menge von )?(.+?)(?:\s+um (\d+))?$/i);

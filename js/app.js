@@ -199,6 +199,24 @@ function renderPlaceOptions(selected = "") {
         select.appendChild(option);
     });
     select.value = storageLocations.some(location => location.name === selected) ? selected : "";
+    renderStorageSectionOptions();
+}
+
+function shelfSectionsForPlace(place) {
+    return /kühlschrank|kuhlschrank|fridge/i.test(String(place || ""))
+        ? ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"]
+        : ["Oben", "Mitte", "Unten"];
+}
+
+function renderStorageSectionOptions(selected = "") {
+    const select = document.getElementById("storageSection");
+    const place = document.getElementById("place")?.value || "";
+    if (!select) return;
+    const sections = shelfSectionsForPlace(place);
+    select.innerHTML = '<option value="">Fach auswählen (optional)</option>' +
+        sections.map(section => '<option value="' + escapeHTML(section) + '">' + escapeHTML(section) + '</option>').join("");
+    select.value = sections.includes(selected) ? selected : "";
+    select.disabled = !place;
 }
 
 function openStorageManager() {
@@ -772,6 +790,7 @@ function closeMHDScanner() {
     document.getElementById("mhdModal").style.display = "none";
 }
 
+document.getElementById("place").addEventListener("change", () => renderStorageSectionOptions());
 document.getElementById("name").addEventListener("input", clearStorageTip);
 document.getElementById("category").addEventListener("change", clearStorageTip);
 
@@ -786,6 +805,7 @@ document.getElementById("itemForm").addEventListener("submit", async function(ev
         category,
         amount: Number(document.getElementById("amount").value),
         place: document.getElementById("place").value,
+        storage_section: document.getElementById("storageSection")?.value || "",
         date: document.getElementById("date").value,
         barcode
     };

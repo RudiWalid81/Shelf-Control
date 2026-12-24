@@ -3,7 +3,25 @@
     const localKey = "shelfWasteEvents";
     let events = [];
     let loaded = false;
-    const sections = ["Oben", "Mitte", "Unten"];
+    const generalSections = ["Oben", "Mitte", "Unten"];
+    const fridgeSections = ["Oberes Fach", "Mittleres Fach", "Unteres Fach", "Schublade 1", "Schublade 2", "Kühlschranktür"];
+    const sectionsFor = place => /kühlschrank|kuhlschrank|fridge/i.test(String(place || "")) ? fridgeSections : generalSections;
+    const iconFor = item => {
+        const value = (String(item.name || "") + " " + String(item.category || "")).toLocaleLowerCase("de-DE");
+        if (/milch|joghurt|quark|sahne|butter/.test(value)) return "🥛";
+        if (/käse|kaese/.test(value)) return "🧀";
+        if (/apfel|birne|banane|obst|beere|orange|zitrone/.test(value)) return "🍎";
+        if (/gemüse|gemuese|karotte|möhre|moehre|gurke|tomate|salat|paprika/.test(value)) return "🥕";
+        if (/fleisch|wurst|schinken|hähnchen|haehnchen|rind|schwein/.test(value)) return "🥩";
+        if (/fisch|lachs|thunfisch/.test(value)) return "🐟";
+        if (/ei|eier/.test(value)) return "🥚";
+        if (/brot|toast|brötchen|broetchen/.test(value)) return "🍞";
+        if (/nudel|pasta|spaghetti|reis/.test(value)) return "🍝";
+        if (/getränk|getraenk|saft|wasser|limonade/.test(value)) return "🧃";
+        if (/pizza|fertiggericht/.test(value)) return "🍕";
+        if (/tiefkühl|tiefkuehl|gefroren/.test(value)) return "🧊";
+        return "🍽️";
+    }
 
     function escapeText(value) {
         return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -81,24 +99,36 @@
     }
 
     async function setSection(item, section) {
+        const previous = item.storage_section || "";
         item.storage_section = section;
         if (window.demoMode || !window.cloudEnabled) save();
         else {
             const { error } = await db.from("items").update({ storage_section: section }).eq("id", item.id);
-            if (error) { showToast("Fach konnte nicht gespeichert werden."); return; }
+            if (error) { item.storage_section = previous; showToast("Fach konnte nicht gespeichert werden."); renderMap(); return false; }
         }
         renderMap();
+        return true;
     }
     function renderMap() {
         const root = document.getElementById("storageMap");
         if (!root) return;
-        const places = storageLocations.map(location=>location.name);
-        root.innerHTML = `<div class="storage-map-heading"><div><h2 id="storageMapHeading">Dein grafischer Lagerplan</h2><p>Ordne deine Lebensmittel den Fächern oben, Mitte oder unten zu.</p></div></div>
-        <div class="storage-zones">${places.map(place=>{const inPlace=items.filter(item=>(item.place||"")===place);return `<section class="storage-zone"><div class="storage-zone-top"><h3>${escapeText(place)}</h3><span>${inPlace.length} Artikel</span></div><div class="storage-shelves">${sections.map(section=>{const list=inPlace.filter(item=>(item.storage_section||"Mitte")===section);return `<div class="storage-shelf"><span class="storage-shelf-label">${section}</span><div class="storage-shelf-items">${list.map(item=>`<span class="storage-food">${escapeText(item.name)} · ${Number(item.amount)||1}<select aria-label="Fach für ${escapeText(item.name)}" data-item="${escapeText(item.id)}"><option value="Oben" ${item.storage_section==="Oben"?"selected":""}>Oben</option><option value="Mitte" ${(!item.storage_section||item.storage_section==="Mitte")?"selected":""}>Mitte</option><option value="Unten" ${item.storage_section==="Unten"?"selected":""}>Unten</option></select></span>`).join("")||'<span class="storage-empty">Noch keine Artikel</span>'}</div></div>`}).join("")}</div></section>`}).join("") || '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>'}</div>
-        <p class="storage-map-hint">Die Fächer sind eine flexible Orientierung für jeden Lagerort. Die Einteilung lässt sich später um eigene Fachnamen und eine individuelle Kühlschrank- oder Schrankgrafik erweitern.</p>`;
-        root.querySelectorAll("select[data-item]").forEach(select=>select.addEventListener("change",()=>{const item=items.find(entry=>entry.id===select.dataset.item);if(item)setSection(item,select.value)}));
+        const places = storageLocations.map(location => location.name);
+        root.innerHTML = `<div class="storage-map-heading"><div><h2 id="storageMapHeading">Dein grafischer Lagerplan</h2><p>Jedes Lebensmittel wird seinem Lagerort und Fach zugeordnet. Du kannst die Zuordnung jederzeit ändern.</p></div></div>
+        <div class="storage-zones">${places.map(place => {
+            const inPlace = items.filter(item => (item.place || "") === place);
+            const sections = sectionsFor(place);
+            return `<section class="storage-zone ${sections === fridgeSections ? "storage-zone-fridge" : ""}"><div class="storage-zone-top"><h3>${escapeText(place)}</h3><span>${inPlace.length} Artikel</span></div>
+            <div class="storage-shelves">${sections.map(section => {
+                const list = inPlace.filter(item => (item.storage_section || (sections === fridgeSections ? "Mittleres Fach" : "Mitte")) === section);
+                return `<div class="storage-shelf"><span class="storage-shelf-label">${escapeText(section)}</span><div class="storage-shelf-items">${list.map(item => `<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">${iconFor(item)}</span><span class="storage-food-name">${escapeText(item.name)}</span><strong>×${Number(item.amount) || 1}</strong><select aria-label="Fach für ${escapeText(item.name)}" data-item="${escapeText(item.id)}">${sections.map(option => `<option value="${escapeText(option)}" ${(item.storage_section || (sections === fridgeSections ? "Mittleres Fach" : "Mitte")) === option ? "selected" : ""}>${escapeText(option)}</option>`).join("")}</select></span>`).join("") || '<span class="storage-empty">Noch keine Artikel</span>'}</div></div>`;
+            }).join("")}</div></section>`;
+        }).join("") || '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>'}</div>
+        <p class="storage-map-hint">Kühlschränke mit entsprechendem Namen erhalten eigene Fächer und Schubladen. Andere Lagerorte behalten die Bereiche Oben, Mitte und Unten. Die Symbole dienen der schnellen visuellen Orientierung.</p>`;
+        root.querySelectorAll("select[data-item]").forEach(select => select.addEventListener("change", async () => {
+            const item = items.find(entry => entry.id === select.dataset.item);
+            if (item) await setSection(item, select.value);
+        }));
     }
-
     const originalRender = window.render;
     window.render = function() { originalRender(); renderMap(); };
     document.addEventListener("DOMContentLoaded", async () => {
