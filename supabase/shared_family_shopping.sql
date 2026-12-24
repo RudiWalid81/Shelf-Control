@@ -1,4 +1,8 @@
 -- Shared family shopping list and stock thresholds.
+-- The household key is the single uniqueness scope; the old per-user keys
+-- would prevent the same account from creating the same product after leaving a household.
+drop index if exists public.shopping_list_user_id_product_key_key;
+alter table public.stock_thresholds drop constraint if exists stock_thresholds_pkey;
 -- Run after family_notifications.sql and family_security_hardening.sql.
 
 alter table public.shopping_list
