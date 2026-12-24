@@ -127,11 +127,13 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color("#f3efe8");
         camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-        camera.position.set(6.6, 4.4, 8.8);
+        camera.position.set(6.1, 3.8, 8.2);
         camera.lookAt(0, 0, 0);
         try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
         catch (error) { console.error("3D-Ansicht nicht verfügbar:", error); wrap.innerHTML = '<div class="storage-3d-loading">Dein Browser unterstützt die 3D-Ansicht gerade nicht.</div>'; return; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
@@ -194,7 +196,7 @@
                 list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
             }
         });
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0xf3efe8));
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0xeeeae3,0.88));
         floor.rotation.x = -Math.PI / 2; floor.position.y = -2.28; floor.receiveShadow = true; scene.add(floor);
         const title = makeLabel(data.place, 2.2); title.position.set(0, 2.55, 0); scene.add(title);
 
