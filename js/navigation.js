@@ -1,6 +1,6 @@
 /* Shelf Control – Hauptnavigation */
 (function () {
-    const views = ["lager", "shopping", "recipes"];
+    const views = ["lager", "shopping", "recipes", "impact", "storage-map"];
 
     function setView(view) {
         if (!views.includes(view)) return;
@@ -11,11 +11,17 @@
 
         layout.dataset.view = view;
         if (summary) summary.hidden = view !== "lager";
+        const wasteDashboard = document.getElementById("wasteDashboard");
+        const storageMap = document.getElementById("storageMap");
+        if (wasteDashboard) wasteDashboard.hidden = view !== "impact";
+        if (storageMap) storageMap.hidden = view !== "storage-map";
 
         const visibility = {
             lager: [".form-card", ".inventory", ".notification-card"],
             shopping: [".shopping-card"],
-            recipes: [".recipe-card"]
+            recipes: [".recipe-card"],
+            impact: [],
+            "storage-map": []
         };
         layout.querySelectorAll(":scope > section").forEach(section => {
             const show = (visibility[view] || []).some(selector => section.matches(selector));
