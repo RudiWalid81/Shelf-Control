@@ -42,6 +42,7 @@
     }
     function disposeScene() {
         if (animationId) cancelAnimationFrame(animationId);
+        window.removeEventListener("resize", resize);
         if (renderer) {
             renderer.dispose();
             if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -284,6 +285,7 @@
     document.addEventListener("DOMContentLoaded", () => {
         if (!THREE) console.warn("Three.js konnte nicht geladen werden.");
         document.getElementById("storageMap")?.addEventListener("shelf:storage-map-rendered", initMapControls);
+        initMapControls();
         window.addEventListener("shelf:data-ready", () => { if (window.shelfStorage3DMode === "3d") renderActive(); });
         window.addEventListener("shelf:view-change", event => { if (event.detail?.view === "storage-map" && window.shelfStorage3DMode === "3d") renderActive(); });
     });
