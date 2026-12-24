@@ -15,20 +15,38 @@
     };
     const iconFor = item => {
         const value = (String(item.name || "") + " " + String(item.category || "")).toLocaleLowerCase("de-DE");
-        if (/milch|joghurt|quark|sahne|butter/.test(value)) return "🥛";
-        if (/käse|kaese/.test(value)) return "🧀";
-        if (/apfel|birne|banane|obst|beere|orange|zitrone/.test(value)) return "🍎";
-        if (/gemüse|gemuese|karotte|möhre|moehre|gurke|tomate|salat|paprika/.test(value)) return "🥕";
-        if (/fleisch|wurst|schinken|hähnchen|haehnchen|rind|schwein/.test(value)) return "🥩";
-        if (/fisch|lachs|thunfisch/.test(value)) return "🐟";
-        if (/ei|eier/.test(value)) return "🥚";
-        if (/brot|toast|brötchen|broetchen/.test(value)) return "🍞";
-        if (/nudel|pasta|spaghetti|reis/.test(value)) return "🍝";
-        if (/getränk|getraenk|saft|wasser|limonade/.test(value)) return "🧃";
-        if (/pizza|fertiggericht/.test(value)) return "🍕";
-        if (/tiefkühl|tiefkuehl|gefroren/.test(value)) return "🧊";
-        return "🍽️";
-    }
+        const common = 'viewBox="0 0 48 48" role="img" aria-hidden="true" focusable="false"';
+        const wrap = (body) => '<svg class="food-illustration" ' + common + ' xmlns="http://www.w3.org/2000/svg">' + body + '</svg>';
+        const icons = {
+            dairy: '<path d="M15 13h18l3 6v20H12V19z" fill="#F4E9D7" stroke="#8C7358" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 13l5-6h10l3 6" fill="#E8D6B9" stroke="#8C7358" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 25h24" stroke="#B58A58" stroke-width="2"/><path d="M20 30c2-3 6-3 8 0-2 4-6 4-8 0z" fill="#B58A58"/>',
+            cheese: '<path d="M8 28l27-16 7 8v17H8z" fill="#E9C36F" stroke="#967344" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 28l27-16" stroke="#967344" stroke-width="1.8"/><circle cx="21" cy="27" r="2.5" fill="#C18D42"/><circle cx="33" cy="32" r="2" fill="#C18D42"/><circle cx="17" cy="36" r="1.6" fill="#C18D42"/>',
+            fruit: '<path d="M24 17c-9-8-19 0-15 12 3 10 11 14 15 8 4 6 12 2 15-8 4-12-6-20-15-12z" fill="#D77B63" stroke="#925D4A" stroke-width="1.8"/><path d="M24 17c-1-6 2-9 7-11" fill="none" stroke="#6F8055" stroke-width="2.4" stroke-linecap="round"/><path d="M27 10c5-5 10-3 11 1-4 3-8 3-11-1z" fill="#8A9B68"/>',
+            vegetable: '<path d="M15 12c-1-5 2-8 6-8 1 4 0 7-2 9M24 12c1-6 5-8 9-6-1 5-4 7-8 8" fill="#8A9B68" stroke="#64734F" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 13l19 2-5 25H19z" fill="#E49A54" stroke="#9D6941" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 20l12 1M19 27l9 1M20 34l7 1" stroke="#F5C18A" stroke-width="1.6" stroke-linecap="round"/>',
+            meat: '<path d="M12 31c-5-7 1-17 11-19 8-2 17 2 16 10-1 9-9 17-18 17-4 0-7-3-9-8z" fill="#C97D70" stroke="#8E574E" stroke-width="1.8"/><path d="M20 25c2-4 8-5 11-1 3 4 0 9-5 10-5 1-9-4-6-9z" fill="#F0D8C6" stroke="#A96D60" stroke-width="1.5"/>',
+            fish: '<path d="M8 24c8-11 21-14 30 0-9 14-22 11-30 0z" fill="#91B4B1" stroke="#587F7C" stroke-width="1.8"/><path d="M8 24L3 15v18z" fill="#91B4B1" stroke="#587F7C" stroke-width="1.8" stroke-linejoin="round"/><circle cx="31" cy="21" r="1.8" fill="#465F5C"/><path d="M18 18l7 6-7 6" fill="none" stroke="#DCE9E4" stroke-width="1.6"/>',
+            egg: '<path d="M24 7c-8 0-14 13-14 23 0 8 6 12 14 12s14-4 14-12C38 20 32 7 24 7z" fill="#F5EBDD" stroke="#A28B6D" stroke-width="1.8"/><path d="M17 27c1-6 4-10 8-12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+            bread: '<path d="M9 22c0-7 6-12 15-12s15 5 15 12v16H9z" fill="#D8A66C" stroke="#966C45" stroke-width="1.8"/><path d="M17 18c-2 4-2 7-1 10M25 16c-2 4-2 8-1 11M33 18c-2 4-2 7-1 10" fill="none" stroke="#F4D6A9" stroke-width="2.2" stroke-linecap="round"/>',
+            pasta: '<path d="M12 13c4-5 8 5 12 0s8 5 12 0M12 21c4-5 8 5 12 0s8 5 12 0M12 29c4-5 8 5 12 0s8 5 12 0M12 37c4-5 8 5 12 0s8 5 12 0" fill="none" stroke="#C99A52" stroke-width="3" stroke-linecap="round"/>',
+            drink: '<path d="M16 8h16l-2 32H18z" fill="#D9E7D8" stroke="#718B70" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 25h12l-1 12H19z" fill="#B8C99D"/><path d="M22 8l5-5h7" fill="none" stroke="#718B70" stroke-width="2" stroke-linecap="round"/><path d="M22 15h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+            frozen: '<path d="M24 5v38M8 14l32 20M8 34l32-20M18 9l6 6 6-6M18 39l6-6 6 6M5 22l8-1-2-8M43 26l-8 1 2 8M5 26l8 1-2 8M43 22l-8-1 2-8" fill="none" stroke="#82AEB7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+            meal: '<path d="M7 25c0-10 7-17 17-17s17 7 17 17" fill="#D58C69" stroke="#98664E" stroke-width="1.8"/><path d="M7 25h34c0 10-7 16-17 16S7 35 7 25z" fill="#F0E3D0" stroke="#98664E" stroke-width="1.8"/><path d="M16 25c2-5 5-5 8 0 3-5 6-5 8 0" fill="none" stroke="#8B9A69" stroke-width="2" stroke-linecap="round"/>',
+            generic: '<path d="M8 19h32l-3 21H11z" fill="#E9DFCF" stroke="#927B60" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 19c0-7 5-12 12-12s12 5 12 12" fill="#F6EFE4" stroke="#927B60" stroke-width="1.8"/><path d="M18 27h12M20 32h8" stroke="#B69A76" stroke-width="2" stroke-linecap="round"/>'
+        };
+        let key = "generic";
+        if (/milch|joghurt|quark|sahne|butter/.test(value)) key = "dairy";
+        else if (/käse|kaese/.test(value)) key = "cheese";
+        else if (/apfel|birne|banane|obst|beere|orange|zitrone|traube/.test(value)) key = "fruit";
+        else if (/gemüse|gemuese|karotte|möhre|moehre|gurke|tomate|salat|paprika/.test(value)) key = "vegetable";
+        else if (/fleisch|wurst|schinken|hähnchen|haehnchen|rind|schwein/.test(value)) key = "meat";
+        else if (/fisch|lachs|thunfisch/.test(value)) key = "fish";
+        else if (/eier?\b/.test(value)) key = "egg";
+        else if (/brot|toast|brötchen|broetchen/.test(value)) key = "bread";
+        else if (/nudel|pasta|spaghetti|reis/.test(value)) key = "pasta";
+        else if (/getränk|getraenk|saft|wasser|limonade/.test(value)) key = "drink";
+        else if (/pizza|fertiggericht/.test(value)) key = "meal";
+        else if (/tiefkühl|tiefkuehl|gefroren/.test(value)) key = "frozen";
+        return wrap(icons[key]);
+    };
 
     function escapeText(value) {
         return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
