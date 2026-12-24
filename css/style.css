@@ -2751,3 +2751,36 @@ button.account-settings-trigger:hover {
   .fridge-section-add { grid-template-columns: minmax(0,1fr) 104px; }
   .fridge-section-add button { grid-column: 1 / -1; }
 }
+
+
+/* Vereinfachte Einrichtung der Lagerbereiche */
+.fridge-config-panel { padding: 16px; border-radius: 14px; background: #faf7f1; }
+.fridge-config-panel > strong { font-size: 19px; }
+.fridge-config-panel > p { font-size: 13px; margin: 4px 0 14px; }
+.storage-photo-panel { display: grid; gap: 8px; padding: 14px; margin-bottom: 14px; border: 1px solid #e8dfd3; border-radius: 12px; background: #fff; }
+.storage-photo-panel strong { color: var(--wine); font-size: 14px; }
+.storage-photo-panel p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.storage-photo-button { display: flex; justify-content: center; align-items: center; min-height: 42px; padding: 0 14px; border-radius: 9px; background: var(--wine); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.storage-photo-button:hover { filter: brightness(1.08); }
+.storage-photo-button.is-loading { opacity: .65; pointer-events: none; }
+.storage-photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.storage-photo-status { min-height: 0; }
+.storage-photo-privacy { color: var(--muted); font-size: 10.5px; line-height: 1.4; }
+.fridge-section-editor-list { gap: 8px; }
+.fridge-section-editor-row { grid-template-columns: minmax(0,1fr) auto 30px; gap: 8px; padding: 8px; border: 1px solid #eee6dc; border-radius: 9px; background: #fff; }
+.fridge-section-editor-row input { height: 38px; border: 0; background: #fbf9f5; font-size: 13px; }
+.section-type-details { position: relative; }
+.section-type-details summary { max-width: 126px; padding: 8px 9px; border-radius: 7px; background: #f3eee6; color: var(--ink-2); font-size: 10.5px; cursor: pointer; list-style: none; white-space: nowrap; }
+.section-type-details summary::-webkit-details-marker { display: none; }
+.section-type-details select { position: absolute; z-index: 3; right: 0; top: 34px; width: 170px; height: 38px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.fridge-section-remove { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 19px; line-height: 1; }
+.storage-manual-add { margin-top: 12px; }
+.storage-manual-add > summary { color: var(--wine); font-size: 12px; font-weight: 600; cursor: pointer; }
+.storage-manual-add .fridge-section-add { grid-template-columns: minmax(0,1fr) 118px auto; }
+.fridge-config-save { min-height: 42px; margin-top: 14px; border-radius: 9px; font-size: 13px; }
+@media(max-width:520px) {
+  .fridge-section-editor-row { grid-template-columns: minmax(0,1fr) auto 30px; }
+  .section-type-details summary { max-width: 104px; font-size: 10px; }
+  .storage-manual-add .fridge-section-add { grid-template-columns: minmax(0,1fr) 104px; }
+  .storage-manual-add .fridge-section-add button { grid-column: 1 / -1; }
+}

@@ -274,38 +274,59 @@ function createFridgeSectionRow(section = { label: "", type: "shelf" }) {
     label.maxLength = 48;
     label.value = section.label || "";
     label.placeholder = "z. B. Oberes Fach";
-    label.setAttribute("aria-label", "Name des Fachs");
+    label.setAttribute("aria-label", "Name des Bereichs");
     label.dataset.sectionLabel = "";
+
+    const typeDetails = document.createElement("details");
+    typeDetails.className = "section-type-details";
+    const typeSummary = document.createElement("summary");
     const type = document.createElement("select");
-    type.setAttribute("aria-label", "Art des Fachs");
+    type.setAttribute("aria-label", "Art des Bereichs");
     [["shelf", "Ablagefläche"], ["drawer", "Schublade"], ["door", "Türfach"], ["basket", "Korb"], ["rack", "Einschub / Gitter"], ["compartment", "Sonstiger Bereich"]].forEach(([value, text]) => {
         const option = document.createElement("option"); option.value = value; option.textContent = text; type.appendChild(option);
     });
     type.value = section.type || "shelf";
     type.dataset.sectionType = "";
+    const updateTypeLabel = () => { typeSummary.textContent = "Art: " + type.options[type.selectedIndex].text; };
+    updateTypeLabel();
+    type.addEventListener("change", updateTypeLabel);
+    typeDetails.append(typeSummary, type);
+
     const remove = document.createElement("button");
-    remove.type = "button"; remove.className = "fridge-section-remove"; remove.textContent = "Entfernen";
+    remove.type = "button"; remove.className = "fridge-section-remove";
+    remove.textContent = "×"; remove.setAttribute("aria-label", "Bereich entfernen");
+    remove.title = "Bereich entfernen";
     remove.addEventListener("click", () => row.remove());
-    row.append(label, type, remove);
+    row.append(label, typeDetails, remove);
     return row;
 }
 
 function createStoragePhotoControls(rows, location) {
     const photoPanel = document.createElement("div");
     photoPanel.className = "storage-photo-panel";
-    const title = document.createElement("strong"); title.textContent = "Aufteilung per Foto erkennen";
-    const help = document.createElement("p"); help.textContent = "Fotografiere das geöffnete Möbelstück möglichst frontal und mit sichtbaren Fächern. Das Foto wird zur Analyse an Gemini gesendet, nicht in Shelf Control gespeichert. Die KI macht Vorschläge, die du vor dem Speichern prüfen kannst.";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong"); title.textContent = "Automatisch erkennen";
+    const help = document.createElement("p"); help.textContent = "Fotografiere den geöffneten Lagerort. Die KI schlägt passende Bereiche vor, die du anschließend prüfen kannst.";
+    copy.append(title, help);
+
     const input = document.createElement("input");
     input.type = "file"; input.accept = "image/*"; input.capture = "environment";
     input.className = "storage-photo-input"; input.setAttribute("aria-label", "Foto vom Lagerort auswählen oder aufnehmen");
+    const label = document.createElement("label");
+    label.className = "storage-photo-button";
+    label.textContent = "Foto aufnehmen oder auswählen";
+    label.appendChild(input);
     const status = document.createElement("p"); status.className = "storage-photo-status"; status.setAttribute("aria-live", "polite");
+    const privacy = document.createElement("small"); privacy.className = "storage-photo-privacy";
+    privacy.textContent = "Das Foto wird an Google Gemini zur Analyse gesendet, aber nicht in Shelf Control gespeichert.";
+
     input.addEventListener("change", async () => {
         const file = input.files && input.files[0];
         if (!file) return;
         if (!db || !currentUser || demoMode) { showToast("Die Fotoerkennung benötigt ein angemeldetes Konto."); input.value = ""; return; }
         if (!file.type.startsWith("image/")) { showToast("Bitte wähle ein Bild aus."); input.value = ""; return; }
         if (file.size > 12 * 1024 * 1024) { showToast("Das Foto darf höchstens 12 MB groß sein."); input.value = ""; return; }
-        input.disabled = true; status.textContent = "Foto wird vorbereitet …";
+        input.disabled = true; label.classList.add("is-loading"); status.textContent = "Foto wird vorbereitet …";
         try {
             const bitmap = await createImageBitmap(file);
             const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -322,12 +343,12 @@ function createStoragePhotoControls(rows, location) {
                 reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
                 reader.onerror = reject; reader.readAsDataURL(blob);
             });
-            status.textContent = "KI analysiert die sichtbaren Fächer …";
+            status.textContent = "Die KI sucht nach sichtbaren Bereichen …";
             const { data, error } = await db.functions.invoke("analyze-storage-photo", {
                 body: { imageBase64: base64, mimeType: "image/jpeg", locationName: location.name }
             });
             if (error) throw error;
-            if (!data?.ok || !Array.isArray(data.sections)) throw new Error(data?.error || "Keine Fächer erkannt.");
+            if (!data?.ok || !Array.isArray(data.sections)) throw new Error(data?.error || "Keine Bereiche erkannt.");
             const existing = new Set([...rows.querySelectorAll("[data-section-label]")].map(el => el.value.trim().toLocaleLowerCase()));
             let added = 0;
             data.sections.forEach(section => {
@@ -337,40 +358,43 @@ function createStoragePhotoControls(rows, location) {
                 existing.add(label.toLocaleLowerCase()); added++;
             });
             status.textContent = added
-                ? added + " Bereiche erkannt. Bitte prüfe Namen und Typen und speichere anschließend."
-                : "Es wurden keine neuen Bereiche erkannt. Du kannst sie unten manuell ergänzen.";
+                ? added + " Bereiche gefunden. Prüfe die Vorschläge und speichere sie."
+                : "Keine neuen Bereiche gefunden. Du kannst sie manuell hinzufügen.";
         } catch (error) {
             console.error("Storage photo analysis:", error);
-            status.textContent = "Foto konnte nicht ausgewertet werden. Du kannst die Bereiche weiterhin manuell anlegen.";
+            status.textContent = "Fotoanalyse nicht möglich. Du kannst die Bereiche manuell einrichten.";
             showToast("Fotoanalyse gerade nicht möglich.");
         } finally {
-            input.disabled = false;
-            input.value = "";
+            input.disabled = false; label.classList.remove("is-loading"); input.value = "";
         }
     });
-    photoPanel.append(title, help, input, status);
+    photoPanel.append(copy, label, status, privacy);
     return photoPanel;
 }
+
 function renderFridgeEditor(location) {
     const panel = document.createElement("div");
     panel.className = "fridge-config-panel";
     panel.dataset.fridgeConfig = location.id;
-    const heading = document.createElement("strong"); heading.textContent = "Fächer und Bereiche konfigurieren";
-    const note = document.createElement("p"); note.textContent = "Richte Ablageflächen, Schubladen, Türfächer, Körbe und weitere Bereiche für diesen Lagerort ein.";
+    const heading = document.createElement("strong"); heading.textContent = "Bereiche für " + location.name;
+    const note = document.createElement("p"); note.textContent = "Lass sie per Foto erkennen oder passe die Liste direkt an.";
     const rows = document.createElement("div"); rows.className = "fridge-section-editor-list";
     const sections = Array.isArray(location.sections) && location.sections.length ? location.sections : defaultSectionsForLocation(location.name);
     sections.forEach(section => rows.appendChild(createFridgeSectionRow(section)));
+
     const photoPanel = createStoragePhotoControls(rows, location);
+    const manual = document.createElement("details"); manual.className = "storage-manual-add";
+    const manualSummary = document.createElement("summary"); manualSummary.textContent = "Bereich manuell hinzufügen";
     const addControls = document.createElement("div"); addControls.className = "fridge-section-add";
-    const newLabel = document.createElement("input"); newLabel.type = "text"; newLabel.maxLength = 48; newLabel.placeholder = "Neuen Bereich benennen";
+    const newLabel = document.createElement("input"); newLabel.type = "text"; newLabel.maxLength = 48; newLabel.placeholder = "Name des Bereichs";
     const newType = document.createElement("select");
     [["shelf", "Ablagefläche"], ["drawer", "Schublade"], ["door", "Türfach"], ["basket", "Korb"], ["rack", "Einschub / Gitter"], ["compartment", "Sonstiger Bereich"]].forEach(([value, label]) => {
         const option = document.createElement("option"); option.value = value; option.textContent = label; newType.appendChild(option);
     });
-    const add = document.createElement("button"); add.type = "button"; add.className = "location-edit"; add.textContent = "Bereich hinzufügen";
+    const add = document.createElement("button"); add.type = "button"; add.className = "location-edit"; add.textContent = "Hinzufügen";
     add.addEventListener("click", () => {
         const label = newLabel.value.trim();
-        if (!label) { showToast("Bitte gib einen Namen für den Bereich ein."); newLabel.focus(); return; }
+        if (!label) { showToast("Bitte gib einen Namen ein."); newLabel.focus(); return; }
         if ([...rows.querySelectorAll("[data-section-label]")].some(input => input.value.trim().toLocaleLowerCase() === label.toLocaleLowerCase())) {
             showToast("Diesen Bereich gibt es bereits."); return;
         }
@@ -378,7 +402,9 @@ function renderFridgeEditor(location) {
         newLabel.value = "";
     });
     addControls.append(newLabel, newType, add);
-    const saveButton = document.createElement("button"); saveButton.type = "button"; saveButton.className = "fridge-config-save"; saveButton.textContent = "Konfiguration speichern";
+    manual.append(manualSummary, addControls);
+
+    const saveButton = document.createElement("button"); saveButton.type = "button"; saveButton.className = "fridge-config-save"; saveButton.textContent = "Änderungen speichern";
     saveButton.addEventListener("click", async () => {
         const next = [...rows.querySelectorAll(".fridge-section-editor-row")].map((row, index) => ({
             id: "section-" + (index + 1), label: row.querySelector("[data-section-label]").value.trim(),
@@ -395,7 +421,7 @@ function renderFridgeEditor(location) {
         render();
         showToast("Aufteilung gespeichert");
     });
-    panel.append(heading, note, photoPanel, rows, addControls, saveButton);
+    panel.append(heading, note, photoPanel, rows, manual, saveButton);
     return panel;
 }
 
