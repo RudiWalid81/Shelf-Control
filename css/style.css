@@ -2663,3 +2663,39 @@ button.account-settings-trigger:hover {
 .shopping-family-note{margin-top:3px;color:var(--brass-ink);font-size:11.5px;line-height:1.4}
 @media(max-width:760px){.receipt-review-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.receipt-import{margin:14px 12px;padding:14px}.receipt-import-head{align-items:flex-start;flex-direction:column}.receipt-upload-button{width:100%}.receipt-review-fields{margin-left:0;grid-template-columns:repeat(2,minmax(0,1fr))}.receipt-review-actions{flex-direction:column-reverse}.receipt-review-actions button{width:100%}.shopping-card .card-head{align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Nachhaltigkeits-Tracker und grafischer Lagerplan */
+.waste-dashboard,.storage-map-card{margin:22px auto;padding:24px;max-width:1180px}
+.waste-heading,.storage-map-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+.waste-heading h2,.storage-map-heading h2{margin:0;color:var(--wine);font:500 27px/1.15 var(--serif)}
+.waste-heading p,.storage-map-heading p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.waste-period{min-height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink);font:12px var(--sans)}
+.waste-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.waste-metric{padding:18px;border:1px solid #e9e0d4;border-radius:12px;background:linear-gradient(145deg,#fffefa,#f8f3ea)}
+.waste-metric span{display:block;color:var(--muted);font-size:11px}
+.waste-metric strong{display:block;margin-top:8px;color:var(--wine);font:500 30px var(--serif)}
+.waste-metric.discard strong{color:#98634b}
+.waste-chart{display:grid;gap:12px;margin-top:20px}
+.waste-bar-row{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;align-items:center;gap:12px;color:var(--ink-2);font-size:12px}
+.waste-bar-track{height:11px;overflow:hidden;border-radius:99px;background:#eee8df}
+.waste-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#a8ad82,#65744d)}
+.waste-bar-fill.discard{background:linear-gradient(90deg,#d2a27d,#98634b)}
+.waste-history{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.waste-history h3,.storage-zone h3{margin:0 0 12px;color:var(--wine);font:500 19px var(--serif)}
+.waste-history-list{display:grid;gap:8px}
+.waste-history-row{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #eee7dd;border-radius:8px;background:#fff;font-size:12px}
+.waste-history-row small{color:var(--muted)}
+.storage-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.storage-zone{padding:18px;border:1px solid #e4d8c8;border-radius:14px;background:linear-gradient(145deg,#fffefa,#f7f1e7)}
+.storage-zone-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}
+.storage-zone-top span{color:var(--muted);font-size:11px}
+.storage-shelves{display:grid;gap:9px}
+.storage-shelf{min-height:76px;padding:10px;border:1px dashed #cbb99d;border-radius:9px;background:rgba(255,255,255,.72)}
+.storage-shelf-label{display:block;margin-bottom:8px;color:#806746;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.storage-shelf-items{display:flex;flex-wrap:wrap;gap:7px}
+.storage-food{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #e8dfd3;border-radius:7px;background:#fff;color:var(--ink-2);font-size:11px}
+.storage-food select{max-width:110px;border:0;border-left:1px solid #eee;padding-left:5px;background:transparent;color:var(--wine);font:10px var(--sans)}
+.storage-empty{color:#9a8d7e;font-size:11px;font-style:italic}
+.storage-map-hint{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:650px){.waste-dashboard,.storage-map-card{margin:14px 0;padding:16px}.waste-heading,.storage-map-heading{flex-direction:column}.waste-metrics{gap:8px}.waste-metric{padding:13px}.waste-metric strong{font-size:24px}.storage-zones{grid-template-columns:1fr}.waste-bar-row{grid-template-columns:90px minmax(0,1fr) 32px;gap:7px}}
