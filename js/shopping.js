@@ -249,14 +249,21 @@ let shelfReceiptCandidates = [];
 function shelfParseReceiptText(rawText) {
     const ignored = /^(summe|gesamt|zwischensumme|mwst|ust|netto|brutto|rabatt|kartenzahlung|kreditkarte|ec-karte|visa|mastercard|barzahlung|bar|gegeben|rückgeld|wechselgeld|datum|uhrzeit|kasse|kassierer|bon|beleg|filiale|kundennr|kundennummer|steuer|tse|total|subtotal|tax|change|cash|card|thank you|edeka|rewe|aldi|lidl|kaufland|netto|penny|tegut|rossmann|marktkauf|famila|norma|nahkauf)/i;
     const found = new Map();
-    for (const rawLine of String(rawText || "").split(/\r?\n/)) {
-        let line = rawLine.replace(/\s+/g, " ").trim();
+    const lines = String(rawText || "").split(/\r?\n/);
+    for (let index = 0; index < lines.length; index++) {
+        let line = lines[index].replace(/\s+/g, " ").trim();
         if (line.length < 3 || ignored.test(line)) continue;
         let amount = 1;
         const quantity = line.match(/^(\d{1,2})\s*[x×]\s*(.+)$/i);
         if (quantity) { amount = Math.max(1, Number(quantity[1]) || 1); line = quantity[2].trim(); }
-        const hasPrice = /\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i.test(line);
-        if (!hasPrice && !quantity) continue;
+        let hasPrice = /\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i.test(line);
+        if (!hasPrice && !quantity) {
+            const nextLine = (lines[index + 1] || "").trim();
+            if (/^\d{1,4}[,.]\d{2}\s*(?:€|EUR)?$/i.test(nextLine)) {
+                hasPrice = true;
+                index++;
+            } else continue;
+        }
         line = line.replace(/^\d{6,}\s+/, "");
         line = line.replace(/\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i, "").trim();
         line = line.replace(/\s+(?:€|EUR)\s*$/i, "").trim();
