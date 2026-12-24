@@ -91,16 +91,31 @@
             }
         }
         if (!section) {
-            const generic = [
-                ["Oberes Fach", /(?:ganz\\s+)?oben(?:es?\\s+fach)?\\b/i],
-                ["Mittleres Fach", /(?:in\\s+)?der\\s+mitte\\b|mittleres?\\s+fach\\b/i],
-                ["Unteres Fach", /(?:ganz\\s+)?unten(?:es?\\s+fach)?\\b/i]
+            const positionPatterns = [
+                ["oben", /(?:ganz\s+)?oben(?:es?\s+fach)?\b/i],
+                ["mitte", /(?:in\s+)?der\s+mitte\b|mittleres?\s+fach\b/i],
+                ["unten", /(?:ganz\s+)?unten(?:es?\s+fach)?\b/i]
             ];
-            for (const [label, pattern] of generic) {
-                if (pattern.test(name)) { section = label; name = name.replace(pattern, " ").trim(); break; }
+            for (const [position, pattern] of positionPatterns) {
+                if (!pattern.test(name)) continue;
+                const fridge = place
+                    ? storageLocations.find(location => location.name === place && /kühlschrank|kuhlschrank|fridge/i.test(location.name))
+                    : (storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)).length === 1
+                        ? storageLocations.find(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name)) : null);
+                if (fridge) {
+                    const configured = Array.isArray(fridge.sections) && fridge.sections.length ? fridge.sections : [
+                        { label: "Oberes Fach", type: "shelf" }, { label: "Mittleres Fach", type: "shelf" }, { label: "Unteres Fach", type: "shelf" }
+                    ];
+                    const shelves = configured.filter(entry => entry.type === "shelf");
+                    const index = position === "oben" ? 0 : position === "mitte" ? 1 : 2;
+                    if (shelves[index]) { section = shelves[index].label; place = fridge.name; }
+                }
+                if (!section) section = position === "oben" ? "Oberes Fach" : position === "mitte" ? "Mittleres Fach" : "Unteres Fach";
+                name = name.replace(pattern, " ").trim();
+                break;
             }
         }
-        name = name.replace(/\\b(?:in|im|zum|zur|nach|den|dem|der|die|das)\\b/gi, " ").replace(/\\s+/g, " ").trim();
+        name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der|die|das)\b/gi, " ").replace(/\s+/g, " ").trim();
         if (!place && section) {
             const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
             if (fridges.length === 1) place = fridges[0].name;
