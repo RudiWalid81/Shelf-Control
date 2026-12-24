@@ -19,6 +19,7 @@
     <script src="js/family.js" defer></script>
     <script src="js/notifications.js" defer></script>
     <script src="js/app.js" defer></script>
+    <script src="js/waste-storage.js" defer></script>
     <script src="js/shopping.js" defer></script>
     <script src="js/recipes.js" defer></script>
     <script src="js/navigation.js" defer></script>
@@ -159,6 +160,14 @@
             <button type="button" class="primary-nav-link" data-view="shopping">
                 <span class="primary-nav-icon" aria-hidden="true">☷</span>
                 <span>Einkaufsliste</span>
+            </button>
+            <button type="button" class="primary-nav-link" data-view="impact">
+                <span class="primary-nav-icon" aria-hidden="true">♻</span>
+                <span>Nachhaltigkeit</span>
+            </button>
+            <button type="button" class="primary-nav-link" data-view="storage-map">
+                <span class="primary-nav-icon" aria-hidden="true">▦</span>
+                <span>Lagerplan</span>
             </button>
             <button type="button" class="primary-nav-link" data-view="recipes">
                 <span class="primary-nav-icon" aria-hidden="true">✦</span>
@@ -313,6 +322,9 @@
         </section>
 
     </div>
+
+    <section class="card waste-dashboard" id="wasteDashboard" hidden aria-labelledby="wasteHeading"></section>
+    <section class="card storage-map-card" id="storageMap" hidden aria-labelledby="storageMapHeading"></section>
 
     <p class="footnote" id="storageNote">Alle Daten werden lokal in diesem Browser gespeichert.</p>
     <p class="footnote footnote-links"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
