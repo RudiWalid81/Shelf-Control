@@ -901,7 +901,8 @@ function toRow(item) {
         amount: Number(item.amount) || 1,
         place: item.place || "",
         best_before: item.date,
-        barcode: item.barcode || ""
+        barcode: item.barcode || "",
+        storage_section: item.storage_section || ""
     };
 }
 
@@ -913,7 +914,8 @@ function fromRow(row) {
         amount: row.amount,
         place: row.place,
         date: row.best_before,
-        barcode: row.barcode
+        barcode: row.barcode,
+        storage_section: row.storage_section || ""
     };
 }
 
@@ -972,7 +974,7 @@ async function persistItem(op, item) {
     try {
         let result;
         if (op === "insert") result = await db.from("items").insert(toRow(item));
-        else if (op === "update") result = await db.from("items").update({ amount: item.amount }).eq("id", item.id);
+        else if (op === "update") result = await db.from("items").update({ amount: item.amount, storage_section: item.storage_section || "" }).eq("id", item.id);
         else result = await db.from("items").delete().eq("id", item.id);
         if (result.error) throw result.error;
         return true;
