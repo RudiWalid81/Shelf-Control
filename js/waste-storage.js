@@ -36,10 +36,10 @@
         if (!window.cloudEnabled || !window.db || !window.currentUser) {
             events.unshift(row); localStorage.setItem(localKey, JSON.stringify(events)); return true;
         }
-        const household_id = await householdId();
+        const family_id = await householdId();
         const { error } = await db.from("waste_events").insert({
             user_id: currentUser.id, household_id, item_name: row.item_name,
-            category: row.category, amount: row.amount, outcome, reason: row.reason
+            category: row.category, amount: row.amount, outcome, reason: row.reason, family_id
         });
         if (error) { console.error(error); showToast("Die Entnahme wurde nicht gespeichert. Bitte SQL-Migration ausführen."); return false; }
         events.unshift(row); return true;
