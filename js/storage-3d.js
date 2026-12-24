@@ -71,47 +71,50 @@
         return String(value || "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
     }
     function addBox(parent, w, h, d, x, y, z, mat, userData) {
-        const geometry = new THREE.BoxGeometry(w, h, d);
-        const mesh = new THREE.Mesh(geometry, mat);
-        mesh.position.set(x, y, z);
-        if (userData) mesh.userData = userData;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        parent.add(mesh);
-        const outline = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0x8e8173, transparent: true, opacity: 0.78 }));
-        outline.position.copy(mesh.position);
-        parent.add(outline);
-        return mesh;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+        mesh.position.set(x,y,z); if(userData) mesh.userData=userData;
+        mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
     }
-    function createFood(item, parent, index, total) {
-        const columns = Math.min(4, Math.max(1, total));
-        const col = index % columns, row = Math.floor(index / columns);
-        const x = (col - (columns - 1) / 2) * 0.62;
-        const z = 0.12 + row * 0.48;
-        const group = new THREE.Group();
-        group.position.set(x, 0.26, z);
-        const color = colorFor(item);
-        let mesh;
-        const value = (item.name + " " + item.category).toLocaleLowerCase("de");
-        if (/flasche|getränk|saft|wasser|milch/.test(value)) {
-            mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.48, 16), material(color));
-        } else if (/pizza/.test(value)) {
-            mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 24), material(color));
-        } else if (/obst|apfel|birne|tomat|ei/.test(value)) {
-            mesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), material(color));
+    function addCylinder(parent, rt, rb, h, x, y, z, mat, segments=24) {
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat);
+        mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+    }
+    function createFood(item,parent,index,total) {
+        const columns=Math.min(4,Math.max(1,total));
+        const x=(index%columns-(columns-1)/2)*0.66, z=0.1+Math.floor(index/columns)*0.48;
+        const group=new THREE.Group(); group.position.set(x,0.22,z);
+        const value=(item.name+" "+item.category).toLocaleLowerCase("de"), base=colorFor(item);
+        const foodMat=material(base,0.36); let pick;
+        if(/milch|saft|wasser|getränk|flasche/.test(value)){
+            const isDrink=/wasser|saft|getränk/.test(value);
+            pick=addCylinder(group,0.14,0.16,0.48,0,0.25,0,isDrink?material(0x9dbab3,0.2,0.05,{transparent:true,opacity:0.82}):material(0xe9e4d8,0.42),28);
+            addCylinder(group,0.045,0.045,0.07,0,0.52,0,material(0x8e806f,0.28),18);
+            addCylinder(group,0.15,0.15,0.10,0,0.12,0,material(isDrink?0x8ba9a4:0xe8dfce,0.38),28);
+        } else if(/joghurt|quark|sahne|becher/.test(value)){
+            pick=addCylinder(group,0.18,0.14,0.30,0,0.18,0,foodMat,28);
+            addCylinder(group,0.185,0.185,0.035,0,0.35,0,material(0xf4eee2,0.3),28);
+        } else if(/pizza/.test(value)){
+            pick=addCylinder(group,0.28,0.28,0.10,0,0.12,0,material(0xb77b3f,0.55),36);
+            addCylinder(group,0.245,0.245,0.025,0,0.18,0,material(0xc9a05f,0.55),36);
+            for(let k=0;k<5;k++){const t=new THREE.Mesh(new THREE.SphereGeometry(0.035,12,10),material(k%2?0x9e6650:0x82905c,0.55));const q=k*1.22;t.position.set(Math.cos(q)*0.13,0.205,Math.sin(q)*0.13);group.add(t);}
+        } else if(/apfel|birne|tomat|orange|zitrone|pfirsich/.test(value)){
+            pick=new THREE.Mesh(new THREE.SphereGeometry(0.20,24,18),foodMat);pick.scale.set(1,0.92,0.95);pick.position.y=0.22;group.add(pick);
+            addCylinder(group,0.018,0.018,0.09,0,0.43,0,material(0x6e6548),8);
+        } else if(/ei/.test(value)){
+            pick=new THREE.Mesh(new THREE.SphereGeometry(0.19,24,18),material(0xeee7d8,0.38));pick.scale.set(0.82,1.18,0.82);pick.position.y=0.22;group.add(pick);
+        } else if(/käse/.test(value)){
+            pick=addBox(group,0.40,0.24,0.34,0,0.18,0,material(0xe5c66f,0.48));
+            addBox(group,0.41,0.035,0.35,0,0.31,0,material(0xf2dda0,0.42));
+        } else if(/brot|toast/.test(value)){
+            pick=addBox(group,0.40,0.30,0.32,0,0.18,0,material(0xb98b55,0.72));
+            addBox(group,0.34,0.19,0.27,0,0.33,0,material(0xe4c99c,0.8));
         } else {
-            mesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.34), material(color));
+            pick=addBox(group,0.40,0.34,0.34,0,0.18,0,foodMat);
+            addBox(group,0.41,0.045,0.35,0,0.36,0,material(0xe8e0d2,0.38));
         }
-        mesh.userData = { type: "food", id: item.id, section: item.section, item };
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        group.add(mesh);
-        const label = makeLabel(item.name, 0.92);
-        label.position.set(0, 0.49, 0);
-        group.add(label);
-        group.userData = { type: "foodGroup", id: item.id, section: item.section };
-        parent.add(group);
-        foodMeshes.push(mesh);
-        return group;
+        pick.userData={type:"food",id:item.id,section:item.section,item}; foodMeshes.push(pick);
+        const label=makeLabel(item.name,0.70);label.position.set(0,0.63,0);group.add(label);
+        group.userData={type:"foodGroup",id:item.id,section:item.section};parent.add(group);return group;
     }
     function createModel(data) {
         disposeScene();
@@ -124,11 +127,13 @@
         scene = new THREE.Scene();
         scene.background = new THREE.Color("#f3efe8");
         camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-        camera.position.set(6.6, 4.4, 8.8);
+        camera.position.set(6.1, 3.8, 8.2);
         camera.lookAt(0, 0, 0);
         try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
         catch (error) { console.error("3D-Ansicht nicht verfügbar:", error); wrap.innerHTML = '<div class="storage-3d-loading">Dein Browser unterstützt die 3D-Ansicht gerade nicht.</div>'; return; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputEncoding = THREE.sRGBEncoding;
@@ -136,21 +141,26 @@
         wrap.innerHTML = "";
         wrap.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xb4a897, 1.65));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
-        keyLight.position.set(4, 8, 6); keyLight.castShadow = true; scene.add(keyLight);
-        const fill = new THREE.DirectionalLight(0xe4e9f0, 0.65); fill.position.set(-5, 3, -4); scene.add(fill);
+        scene.add(new THREE.HemisphereLight(0xffffff,0x8b8175,1.25));
+        const keyLight=new THREE.DirectionalLight(0xfff4e5,2.8); keyLight.position.set(4,8,6); keyLight.castShadow=true; keyLight.shadow.mapSize.set(1024,1024); scene.add(keyLight);
+        const fill=new THREE.DirectionalLight(0xe2ebf5,1.0); fill.position.set(-5,3,-4); scene.add(fill);
+        const frontLight=new THREE.PointLight(0xffffff,0.7,14); frontLight.position.set(0,1.5,5); scene.add(frontLight);
 
         const cabinet = new THREE.Group(); scene.add(cabinet);
-        const cream = material(0xd8cfc2), edge = material(0x9d8f80), inside = material(0xe9e3d9);
-        addBox(cabinet, 3.82, 4.42, 0.18, 0, 0, -1.04, material(0xc9c0b5));
-        addBox(cabinet, 0.20, 4.48, 2.20, -1.86, 0, 0, cream);
-        addBox(cabinet, 0.20, 4.48, 2.20, 1.86, 0, 0, cream);
-        addBox(cabinet, 3.92, 0.20, 2.20, 0, 2.18, 0, edge);
-        addBox(cabinet, 3.92, 0.20, 2.20, 0, -2.18, 0, edge);
-        addBox(cabinet, 3.48, 4.05, 0.035, 0, 0, -0.925, inside);
-        addBox(cabinet, 0.12, 4.12, 0.14, -1.72, 0, 1.00, edge);
-        addBox(cabinet, 0.12, 4.12, 0.14, 1.72, 0, 1.00, edge);
+        const shell=material(0xf0eee9,0.30,0.12), liner=material(0xdfe2df,0.42,0.06);
+        const gasket=material(0x777b79,0.82), steel=material(0x9da5a5,0.24,0.72);
+        addBox(cabinet,3.88,4.42,0.20,0,0,-1.05,liner);
+        addBox(cabinet,0.22,4.48,2.22,-1.86,0,0,shell);
+        addBox(cabinet,0.22,4.48,2.22,1.86,0,0,shell);
+        addBox(cabinet,3.98,0.22,2.22,0,2.16,0,shell);
+        addBox(cabinet,3.98,0.22,2.22,0,-2.16,0,shell);
+        addBox(cabinet,3.55,4.05,0.035,0,0,-0.925,material(0xe9ece9,0.65));
+        addBox(cabinet,0.055,4.08,0.07,-1.76,0,1.03,gasket);
+        addBox(cabinet,0.055,4.08,0.07,1.76,0,1.03,gasket);
+        addBox(cabinet,3.55,0.055,0.07,0,2.00,1.03,gasket);
+        addBox(cabinet,3.55,0.055,0.07,0,-2.00,1.03,gasket);
+        addBox(cabinet,3.58,0.045,0.08,0,1.94,1.04,steel);
+        addBox(cabinet,3.58,0.045,0.08,0,-1.94,1.04,steel);
 
         const sections = data.sections.length ? data.sections : [{ label: "Innenraum", type: "shelf" }];
         const spacing = sections.length > 1 ? 3.55 / (sections.length - 1) : 0;
@@ -164,19 +174,21 @@
                 const drawerGroup = new THREE.Group();
                 drawerGroup.position.z = -0.22;
                 holder.add(drawerGroup);
-                const drawerFloor = addBox(drawerGroup, 2.95, 0.12, 1.72, 0, -0.12, 0.02, material(0xc7bdae), { type: "target", section: section.label });
+                const drawerFloor = addBox(drawerGroup,2.95,0.12,1.72,0,-0.12,0.02,material(0xd7e0df,0.22,0.05,{transparent:true,opacity:0.82}),{type:"target",section:section.label});
                 shelfTargets.push(drawerFloor);
-                addBox(drawerGroup, 0.09, 0.38, 1.72, -1.43, 0.02, 0.02, material(0xc9beaf));
-                addBox(drawerGroup, 0.09, 0.38, 1.72, 1.43, 0.02, 0.02, material(0xc9beaf));
-                addBox(drawerGroup, 2.95, 0.38, 0.10, 0, 0.02, -0.80, material(0xc9beaf));
-                const front = addBox(drawerGroup, 3.0, 0.43, 0.12, 0, 0.02, 0.90, material(0xeee7dd), { type: "drawer", section: section.label });
-                addBox(drawerGroup, 0.62, 0.055, 0.045, 0, 0.02, 0.975, material(0x9c866e));
+                const clearPlastic=material(0xcbd8d7,0.18,0.02,{transparent:true,opacity:0.48});
+                addBox(drawerGroup,0.075,0.36,1.72,-1.43,0.02,0.02,clearPlastic);
+                addBox(drawerGroup,0.075,0.36,1.72,1.43,0.02,0.02,clearPlastic);
+                addBox(drawerGroup,2.95,0.36,0.075,0,0.02,-0.80,clearPlastic);
+                const front=addBox(drawerGroup,3.0,0.40,0.09,0,0.02,0.90,material(0xdce5e2,0.22,0.05,{transparent:true,opacity:0.62}),{type:"drawer",section:section.label});
+                addBox(drawerGroup,0.72,0.045,0.045,0,0.02,0.97,steel);
                 drawerGroups.push({ group: drawerGroup, open: false, target: -0.22, front, section: section.label });
                 const content = new THREE.Group(); content.position.set(0, 0.04, 0.02); drawerGroup.add(content);
                 const list = data.items.filter(item => item.section === section.label);
                 list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
             } else {
-                const shelf = addBox(holder, 3.10, 0.16, 1.86, 0, -0.08, 0, material(0xc8bdae), { type: "target", section: section.label });
+                const shelf = addBox(holder,3.10,0.10,1.86,0,-0.08,0,material(0xdce4e2,0.2,0.08,{transparent:true,opacity:0.78}),{type:"target",section:section.label});
+                addBox(holder,3.12,0.035,0.055,0,-0.02,0.91,steel);
                 shelfTargets.push(shelf);
                 const label = makeLabel(section.label, 1.25); label.position.set(-1.22, 0.10, 0.99); holder.add(label);
                 const content = new THREE.Group(); content.position.set(0, 0.02, 0.03); holder.add(content);
@@ -184,7 +196,7 @@
                 list.forEach((item, itemIndex) => createFood(item, content, itemIndex, list.length));
             }
         });
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0xf3efe8));
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0xeeeae3,0.88));
         floor.rotation.x = -Math.PI / 2; floor.position.y = -2.28; floor.receiveShadow = true; scene.add(floor);
         const title = makeLabel(data.place, 2.2); title.position.set(0, 2.55, 0); scene.add(title);
 
