@@ -247,7 +247,7 @@ async function shelfThresholdListClick(event) {
 let shelfReceiptCandidates = [];
 
 function shelfParseReceiptText(rawText) {
-    const ignored = /^(summe|gesamt|zwischensumme|mwst|ust|netto|brutto|rabatt|kartenzahlung|kreditkarte|ec-karte|visa|mastercard|barzahlung|bar|gegeben|rückgeld|wechselgeld|datum|uhrzeit|kasse|kassierer|bon|beleg|filiale|kundennr|kundennummer|steuer|tse|total|subtotal|tax|change|cash|card|thank you)/i;
+    const ignored = /^(summe|gesamt|zwischensumme|mwst|ust|netto|brutto|rabatt|kartenzahlung|kreditkarte|ec-karte|visa|mastercard|barzahlung|bar|gegeben|rückgeld|wechselgeld|datum|uhrzeit|kasse|kassierer|bon|beleg|filiale|kundennr|kundennummer|steuer|tse|total|subtotal|tax|change|cash|card|thank you|edeka|rewe|aldi|lidl|kaufland|netto|penny|tegut|rossmann|marktkauf|famila|norma|nahkauf)/i;
     const found = new Map();
     for (const rawLine of String(rawText || "").split(/\r?\n/)) {
         let line = rawLine.replace(/\s+/g, " ").trim();
@@ -255,8 +255,10 @@ function shelfParseReceiptText(rawText) {
         let amount = 1;
         const quantity = line.match(/^(\d{1,2})\s*[x×]\s*(.+)$/i);
         if (quantity) { amount = Math.max(1, Number(quantity[1]) || 1); line = quantity[2].trim(); }
+        const hasPrice = /\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i.test(line);
+        if (!hasPrice && !quantity) continue;
         line = line.replace(/^\d{6,}\s+/, "");
-        line = line.replace(/\s+\d{1,4}[,.]\d{2}\s*(?:€|EUR)?$/i, "").trim();
+        line = line.replace(/\s+\d{1,4}[,.]\d{2}(?:\s*[A-Z])?\s*(?:€|EUR)?$/i, "").trim();
         line = line.replace(/\s+(?:€|EUR)\s*$/i, "").trim();
         line = line.replace(/^[*#\-\s]+|[*#\-\s]+$/g, "").trim();
         if (line.length < 3 || line.length > 70 || !/[A-Za-zÄÖÜäöüß]/.test(line)) continue;
@@ -401,6 +403,8 @@ function shelfClearReceiptReview(resetStatus=true) {
 async function shelfAddReceiptItems() {
     const selected = shelfReceiptCandidates.filter(entry => entry.selected);
     if (!selected.length) { showToast("Bitte mindestens ein Produkt auswählen."); return; }
+    const invalidName = selected.find(entry => !String(entry.name || "").trim());
+    if (invalidName) { showToast("Bitte einen Produktnamen ergänzen."); return; }
     const invalidDate = selected.find(entry => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date || "")) return true;
         const parts = entry.date.split("-").map(Number);
