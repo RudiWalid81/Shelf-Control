@@ -7,7 +7,7 @@ alter table public.items
 create table if not exists public.waste_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  household_id uuid references public.households(id) on delete cascade,
+  family_id uuid references public.households(id) on delete cascade,
   item_name text not null,
   category text not null default 'Sonstiges',
   amount integer not null check (amount > 0),
@@ -22,12 +22,12 @@ drop policy if exists waste_events_insert_household on public.waste_events;
 create policy waste_events_select_household on public.waste_events
 for select to authenticated using (
   user_id = (select auth.uid())
-  or (household_id is not null and private.is_household_member(household_id))
+  or (family_id is not null and private.is_household_member(family_id))
 );
 create policy waste_events_insert_household on public.waste_events
 for insert to authenticated with check (
   user_id = (select auth.uid())
-  and (household_id is null or private.is_household_member(household_id))
+  and (family_id is null or private.is_household_member(family_id))
 );
 grant select, insert on public.waste_events to authenticated;
 
