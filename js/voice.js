@@ -113,8 +113,8 @@
         }
         name = name.replace(/\b(?:in|im|zum|zur|nach|den|dem|der|die|das)\b/gi, " ").replace(/\s+/g, " ").trim();
         if (!place && section) {
-            const fridges = storageLocations.filter(location => /kühlschrank|kuhlschrank|fridge/i.test(location.name));
-            if (fridges.length === 1) place = fridges[0].name;
+            const configuredLocations = storageLocations.filter(location => Array.isArray(location.sections) && location.sections.length);
+            if (configuredLocations.length === 1) place = configuredLocations[0].name;
         }
         return { name, place, section };
     }
