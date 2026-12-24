@@ -138,13 +138,13 @@ async function shelfUpsertShopping(entry) {
         shelfSaveLocal(); return true;
     }
     if (!currentUser) return false;
-    const householdId = shelfFamily?.id || null;
-    const payload = {
-        ...entry,
-        ...(householdId ? { household_id:householdId } : { user_id:currentUser.id }),
-        updated_at:new Date().toISOString()
-    };
-    const conflict = householdId ? "household_id,product_key" : "user_id,product_key";
+    const householdId = shelfFamily?.id;
+    if (!householdId) {
+        showToast("Haushaltsdaten konnten nicht geladen werden. Bitte lade die Seite neu.");
+        return false;
+    }
+    const payload = { ...entry, household_id:householdId, updated_at:new Date().toISOString() };
+    const conflict = "household_id,product_key";
     const { data, error } = await db.from("shopping_list").upsert(payload, { onConflict:conflict }).select("*").single();
     if (error) { console.error(error); showToast("Produkt konnte nicht auf die Einkaufsliste gesetzt werden."); return false; }
     const index = shelfShoppingItems.findIndex(x => x.product_key === data.product_key);
@@ -187,13 +187,17 @@ async function shelfSaveThreshold(event) {
     const key = $("thresholdProduct").value, amount = Number($("thresholdAmount").value);
     const group = shelfProductGroups().find(x => x.product_key === key);
     if (!group || !Number.isInteger(amount) || amount < 1 || amount > 999) { showToast("Bitte Produkt und einen gültigen Mindestbestand auswählen."); return; }
-    const householdId = shelfFamily?.id || null;
+    const householdId = shelfFamily?.id;
+    if (cloudEnabled && !demoMode && !householdId) {
+        showToast("Haushaltsdaten konnten nicht geladen werden. Bitte lade die Seite neu.");
+        return;
+    }
     const payload = {
         product_key:key, product_name:group.product_name, category:group.category, min_amount:amount,
-        ...(householdId ? { household_id:householdId } : { user_id:currentUser.id })
+        ...(householdId ? { household_id:householdId } : {})
     };
     if (cloudEnabled && !demoMode) {
-        const conflict = householdId ? "household_id,product_key" : "user_id,product_key";
+        const conflict = "household_id,product_key";
         const { data, error } = await db.from("stock_thresholds").upsert(payload, { onConflict:conflict }).select("*").single();
         if (error) { console.error(error); showToast("Mindestbestand konnte nicht gespeichert werden."); return; }
         const index = shelfStockThresholds.findIndex(x => x.product_key === key);
