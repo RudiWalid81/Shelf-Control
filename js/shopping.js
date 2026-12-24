@@ -401,16 +401,22 @@ function shelfClearReceiptReview(resetStatus=true) {
 async function shelfAddReceiptItems() {
     const selected = shelfReceiptCandidates.filter(entry => entry.selected);
     if (!selected.length) { showToast("Bitte mindestens ein Produkt auswählen."); return; }
-    const missingDate = selected.find(entry => !entry.date);
-    if (missingDate) {
-        showToast("Bitte für „" + missingDate.name + "“ das MHD von der Verpackung eintragen.");
-        const index = shelfReceiptCandidates.indexOf(missingDate);
+    const invalidDate = selected.find(entry => {
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date || "")) return true;
+        const parts = entry.date.split("-").map(Number);
+        const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
+        return parsed.getFullYear() !== parts[0] || parsed.getMonth() !== parts[1] - 1 || parsed.getDate() !== parts[2];
+    });
+    if (invalidDate) {
+        showToast("Bitte ein gültiges MHD für „" + invalidDate.name + "“ eintragen.");
+        const index = shelfReceiptCandidates.indexOf(invalidDate);
         $("receiptReviewList").querySelector('[data-index="' + index + '"][data-field="date"]')?.focus();
         return;
     }
     const button = $("receiptAddButton");
     button.disabled = true;
     let added = 0;
+    const failed = [];
     for (const entry of selected) {
         const item = {
             id:crypto.randomUUID(),
@@ -425,12 +431,19 @@ async function shelfAddReceiptItems() {
         items.push(item);
         const saved = await persistItem("insert", item);
         if (saved) added++;
-        else items = items.filter(existing => existing.id !== item.id);
+        else { items = items.filter(existing => existing.id !== item.id); failed.push(entry); }
     }
     render();
     if (added) {
-        showToast(added + " Artikel aus dem Kassenbon ins Lager übernommen.");
-        shelfClearReceiptReview();
+        shelfReceiptCandidates = shelfReceiptCandidates.filter(entry => failed.includes(entry));
+        if (shelfReceiptCandidates.length) {
+            shelfRenderReceiptReview();
+            $("receiptStatus").textContent = added + " Artikel übernommen. " + failed.length + " Artikel sind noch offen und können erneut geprüft werden.";
+            showToast(added + " Artikel übernommen; " + failed.length + " fehlgeschlagen.");
+        } else {
+            showToast(added + " Artikel aus dem Kassenbon ins Lager übernommen.");
+            shelfClearReceiptReview();
+        }
     } else {
         button.disabled = false;
         showToast("Die erkannten Artikel konnten nicht gespeichert werden.");
