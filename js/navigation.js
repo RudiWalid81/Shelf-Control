@@ -1,16 +1,16 @@
-/* Shelf Control – Hauptnavigation */
-(function () {
-    const views = ["lager", "shopping", "recipes", "impact", "storage-map"];
+/* Shelf Control – robuste Hauptnavigation */
+(() => {
+    const views = ["lager", "shopping", "storage-map", "recipes", "impact"];
 
     function setView(view) {
         if (!views.includes(view)) return;
         const layout = document.querySelector(".layout");
-        const summary = document.querySelector(".masthead .summary");
-        const buttons = document.querySelectorAll(".primary-nav-link");
         if (!layout) return;
 
         layout.dataset.view = view;
+        const summary = document.querySelector(".masthead .summary");
         if (summary) summary.hidden = view !== "lager";
+
         const wasteDashboard = document.getElementById("wasteDashboard");
         const storageMap = document.getElementById("storageMap");
         if (wasteDashboard) wasteDashboard.hidden = view !== "impact";
@@ -24,31 +24,37 @@
             "storage-map": []
         };
         layout.querySelectorAll(":scope > section").forEach(section => {
-            const show = (visibility[view] || []).some(selector => section.matches(selector));
-            section.hidden = !show;
+            section.hidden = !visibility[view].some(selector => section.matches(selector));
         });
 
-        buttons.forEach(button => {
+        document.querySelectorAll("#primaryNav .primary-nav-link").forEach(button => {
             const active = button.dataset.view === view;
             button.classList.toggle("active", active);
             if (active) button.setAttribute("aria-current", "page");
             else button.removeAttribute("aria-current");
         });
+        window.dispatchEvent(new CustomEvent("shelf:view-change", { detail: { view } }));
     }
 
     function init() {
         const nav = document.getElementById("primaryNav");
         if (!nav || nav.dataset.ready === "true") return;
         nav.dataset.ready = "true";
-        nav.addEventListener("click", event => {
-            const button = event.target.closest(".primary-nav-link");
-            if (!button) return;
-            setView(button.dataset.view);
+
+        nav.querySelectorAll(".primary-nav-link").forEach(button => {
+            button.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setView(button.dataset.view);
+            });
         });
         window.setShelfView = setView;
         setView("lager");
     }
 
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-    else init();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init, { once: true });
+    } else {
+        init();
+    }
 })();
