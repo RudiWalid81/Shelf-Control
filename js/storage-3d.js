@@ -139,21 +139,26 @@
         wrap.innerHTML = "";
         wrap.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xb4a897, 1.65));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
-        keyLight.position.set(4, 8, 6); keyLight.castShadow = true; scene.add(keyLight);
-        const fill = new THREE.DirectionalLight(0xe4e9f0, 0.65); fill.position.set(-5, 3, -4); scene.add(fill);
+        scene.add(new THREE.HemisphereLight(0xffffff,0x8b8175,1.25));
+        const keyLight=new THREE.DirectionalLight(0xfff4e5,2.8); keyLight.position.set(4,8,6); keyLight.castShadow=true; keyLight.shadow.mapSize.set(1024,1024); scene.add(keyLight);
+        const fill=new THREE.DirectionalLight(0xe2ebf5,1.0); fill.position.set(-5,3,-4); scene.add(fill);
+        const frontLight=new THREE.PointLight(0xffffff,0.7,14); frontLight.position.set(0,1.5,5); scene.add(frontLight);
 
         const cabinet = new THREE.Group(); scene.add(cabinet);
-        const cream = material(0xd8cfc2), edge = material(0x9d8f80), inside = material(0xe9e3d9);
-        addBox(cabinet, 3.82, 4.42, 0.18, 0, 0, -1.04, material(0xc9c0b5));
-        addBox(cabinet, 0.20, 4.48, 2.20, -1.86, 0, 0, cream);
-        addBox(cabinet, 0.20, 4.48, 2.20, 1.86, 0, 0, cream);
-        addBox(cabinet, 3.92, 0.20, 2.20, 0, 2.18, 0, edge);
-        addBox(cabinet, 3.92, 0.20, 2.20, 0, -2.18, 0, edge);
-        addBox(cabinet, 3.48, 4.05, 0.035, 0, 0, -0.925, inside);
-        addBox(cabinet, 0.12, 4.12, 0.14, -1.72, 0, 1.00, edge);
-        addBox(cabinet, 0.12, 4.12, 0.14, 1.72, 0, 1.00, edge);
+        const shell=material(0xf0eee9,0.30,0.12), liner=material(0xdfe2df,0.42,0.06);
+        const gasket=material(0x777b79,0.82), steel=material(0x9da5a5,0.24,0.72);
+        addBox(cabinet,3.88,4.42,0.20,0,0,-1.05,liner);
+        addBox(cabinet,0.22,4.48,2.22,-1.86,0,0,shell);
+        addBox(cabinet,0.22,4.48,2.22,1.86,0,0,shell);
+        addBox(cabinet,3.98,0.22,2.22,0,2.16,0,shell);
+        addBox(cabinet,3.98,0.22,2.22,0,-2.16,0,shell);
+        addBox(cabinet,3.55,4.05,0.035,0,0,-0.925,material(0xe9ece9,0.65));
+        addBox(cabinet,0.055,4.08,0.07,-1.76,0,1.03,gasket);
+        addBox(cabinet,0.055,4.08,0.07,1.76,0,1.03,gasket);
+        addBox(cabinet,3.55,0.055,0.07,0,2.00,1.03,gasket);
+        addBox(cabinet,3.55,0.055,0.07,0,-2.00,1.03,gasket);
+        addBox(cabinet,3.58,0.045,0.08,0,1.94,1.04,steel);
+        addBox(cabinet,3.58,0.045,0.08,0,-1.94,1.04,steel);
 
         const sections = data.sections.length ? data.sections : [{ label: "Innenraum", type: "shelf" }];
         const spacing = sections.length > 1 ? 3.55 / (sections.length - 1) : 0;
