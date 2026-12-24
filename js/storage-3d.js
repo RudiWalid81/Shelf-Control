@@ -29,7 +29,9 @@
         canvas.width = 512; canvas.height = 128;
         const ctx = canvas.getContext("2d");
         ctx.fillStyle = "rgba(255,253,248,.94)";
-        ctx.beginPath(); ctx.roundRect(5, 5, 502, 118, 22); ctx.fill();
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(5, 5, 502, 118, 22); else ctx.rect(5, 5, 502, 118);
+        ctx.fill();
         ctx.strokeStyle = "#d8c9b5"; ctx.lineWidth = 4; ctx.stroke();
         ctx.fillStyle = "#4b1d2f"; ctx.font = "600 38px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         let label = String(text || "");
@@ -118,7 +120,8 @@
         camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
         camera.position.set(5.8, 4.7, 7.8);
         camera.lookAt(0, 0.05, 0);
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); }
+        catch (error) { console.error("3D-Ansicht nicht verfügbar:", error); wrap.innerHTML = '<div class="storage-3d-loading">Dein Browser unterstützt die 3D-Ansicht gerade nicht.</div>'; return; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -252,8 +255,12 @@
                 showSelection(null);
                 const ok = await window.shelfStorage3DMoveItem(id, section);
                 if (ok) { window.showToast && window.showToast("Lebensmittel verschoben"); renderActive(); }
+                else renderActive();
                 return;
             }
+            selectedMesh = null; selectedGroup = null; pointerDown = null;
+            renderActive();
+            return;
         }
         selectedMesh = null; selectedGroup = null; pointerDown = null;
     }
