@@ -278,7 +278,7 @@ function createFridgeSectionRow(section = { label: "", type: "shelf" }) {
     label.dataset.sectionLabel = "";
     const type = document.createElement("select");
     type.setAttribute("aria-label", "Art des Fachs");
-    [["shelf", "Ablagefach"], ["drawer", "Schublade"], ["door", "Türfach"]].forEach(([value, text]) => {
+    [["shelf", "Ablagefläche"], ["drawer", "Schublade"], ["door", "Türfach"], ["basket", "Korb"], ["rack", "Einschub / Gitter"], ["compartment", "Sonstiger Bereich"]].forEach(([value, text]) => {
         const option = document.createElement("option"); option.value = value; option.textContent = text; type.appendChild(option);
     });
     type.value = section.type || "shelf";
