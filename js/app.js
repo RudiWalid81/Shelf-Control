@@ -642,10 +642,17 @@ function setStatus(message) {
 }
 
 function guessCategory(product) {
-    const text = ((product.categories || "") + " " + (product.product_name || "")).toLowerCase();
+    const text = ((product.categories || "") + " " + (product.product_name || "")).toLocaleLowerCase("de-DE");
+    if (/chips|snack|knabber|crisp|cracker|popcorn|nüsse|nuesse/.test(text)) return "Chips & Snacks";
+    if (/öl|oel|olive oil|sunflower oil|rapsöl|rapsoel/.test(text)) return "Öl";
+    if (/fisch|lachs|thunfisch|sardine|meeresfrucht/.test(text)) return "Fisch";
+    if (/soße|sosse|sauce|dressing|ketchup|mayonnaise|senf/.test(text)) return "Soßen & Dressings";
+    if (/backware|brot|toast|brötchen|broetchen|croissant|kuchen|gebäck|gebaeck/.test(text)) return "Backwaren";
+    if (/getränk|getraenk|saft|wasser|limonade|cola|tee|kaffee/.test(text)) return "Getränke";
+    if (/konserve|dose|bohnen|mais|erbsen|passierte tomaten/.test(text)) return "Konserven";
     if (/pizza/.test(text)) return "Pizza";
-    if (/fleisch|wurst|schinken|hähnchen|rind|schwein/.test(text)) return "Fleisch";
-    if (/gemüse|salat|tomate|kartoffel/.test(text)) return "Gemüse";
+    if (/fleisch|wurst|schinken|hähnchen|haehnchen|rind|schwein/.test(text)) return "Fleisch";
+    if (/gemüse|gemuese|salat|tomate|kartoffel/.test(text)) return "Gemüse";
     if (/obst|apfel|banane|beere/.test(text)) return "Obst";
     if (/fertiggericht|gericht|suppe|nudel/.test(text)) return "Fertiggericht";
     return "Sonstiges";
