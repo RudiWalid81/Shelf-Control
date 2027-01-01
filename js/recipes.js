@@ -8,6 +8,20 @@
     chef: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13a4 4 0 1 1 1-7.87 5 5 0 0 1 10 0A4 4 0 1 1 18 13v7H6v-7Z"/><path d="M9 16h6"/></svg>'
   };
   function el(id) { return document.getElementById(id); }
+  const favoriteKey = "shelfRecipeFavorites";
+  let favoriteRecipes = [];
+  let visibleRecipes = [];
+  let showingFavorites = false;
+  function loadFavorites() {
+    if (typeof demoMode !== "undefined" && demoMode) return [];
+    try { const data = JSON.parse(localStorage.getItem(favoriteKey) || "[]"); return Array.isArray(data) ? data : []; }
+    catch (_) { return []; }
+  }
+  function saveFavorites() {
+    if (typeof demoMode !== "undefined" && demoMode) return;
+    localStorage.setItem(favoriteKey, JSON.stringify(favoriteRecipes));
+  }
+  function recipeKey(recipe) { return String(recipe.name || "").trim().toLocaleLowerCase("de-DE"); }
   function node(tag, cls, value) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -47,11 +61,23 @@
           <p>Lass dir drei Rezeptideen passend zu deinen Vorräten zusammenstellen.</p>
         </div>
       </div>`;
+    const toolbar = document.createElement("div");
+    toolbar.className = "recipe-filter-bar";
+    toolbar.innerHTML = '<button type="button" class="recipe-filter is-active" data-recipe-filter="all">Alle Rezepte</button><button type="button" class="recipe-filter" data-recipe-filter="favorites">♥ Favoriten</button>';
+    card.insertBefore(toolbar, card.querySelector("#recipeResults"));
+    toolbar.querySelectorAll("[data-recipe-filter]").forEach(button => button.addEventListener("click", () => {
+      showingFavorites = button.dataset.recipeFilter === "favorites";
+      toolbar.querySelectorAll("button").forEach(item => item.classList.toggle("is-active", item === button));
+      render(showingFavorites ? favoriteRecipes : visibleRecipes);
+      setStatus(showingFavorites ? favoriteRecipes.length + " gespeicherte Lieblingsrezepte." : "Deine Rezeptideen.", "success");
+    }));
+    favoriteRecipes = loadFavorites();
     layout.appendChild(card);
     el("recipeGenerate").addEventListener("click", generate);
   }
   function render(recipes) {
     const root = el("recipeResults");
+    if (!showingFavorites) visibleRecipes = recipes.slice();
     root.innerHTML = "";
     if (!recipes.length) {
       const empty = node("div", "recipe-empty");
@@ -68,6 +94,20 @@
       meta.innerHTML = icon.clock + "<span>" + (Number(recipe.minutes) || 30) + " Min.</span><i></i>" + icon.users + "<span>" + (Number(recipe.servings) || 2) + " Portionen</span>";
       top.append(meta);
       article.append(top);
+      const favorite = node("button", "recipe-favorite", favoriteRecipes.some(saved => recipeKey(saved) === recipeKey(recipe)) ? "♥ Gespeichert" : "♡ Merken");
+      favorite.type = "button";
+      favorite.setAttribute("aria-pressed", String(favoriteRecipes.some(saved => recipeKey(saved) === recipeKey(recipe))));
+      favorite.addEventListener("click", () => {
+        const key = recipeKey(recipe);
+        const exists = favoriteRecipes.some(saved => recipeKey(saved) === key);
+        favoriteRecipes = exists ? favoriteRecipes.filter(saved => recipeKey(saved) !== key) : [...favoriteRecipes, JSON.parse(JSON.stringify(recipe))];
+        saveFavorites();
+        favorite.textContent = exists ? "♡ Merken" : "♥ Gespeichert";
+        favorite.setAttribute("aria-pressed", String(!exists));
+        if (showingFavorites && exists) render(favoriteRecipes);
+        setStatus(exists ? "Rezept aus deinen Favoriten entfernt." : "Rezept in deinen Favoriten gespeichert.", "success");
+      });
+      article.append(favorite);
       article.append(node("h3", "recipe-title", recipe.name));
       article.append(node("p", "recipe-description", recipe.description));
       const ingredients = node("section", "recipe-section");
@@ -151,6 +191,7 @@
         {name:"Warmer Spinat-Käse-Auflauf",description:"Ein unkompliziertes Ofengericht mit Vorräten aus deinem Lager.",minutes:35,servings:2,usedIngredients:["Blattspinat","Gouda"],missingIngredients:["Kartoffeln"],steps:["Spinat auftauen und abtropfen lassen.","Kartoffeln vorkochen und in Scheiben schneiden.","Alles in eine Auflaufform geben und mit Gouda bestreuen.","Bei 190 °C backen, bis der Käse geschmolzen ist."]},
         {name:"Joghurt-Tomaten-Bowl",description:"Eine frische Idee für eine schnelle Mahlzeit.",minutes:10,servings:1,usedIngredients:["Naturjoghurt","Tomaten"],missingIngredients:["Gurke","Kräuter"],steps:["Tomaten würfeln.","Joghurt mit Kräutern verrühren.","Tomaten daraufgeben und direkt servieren."]}
       ];
+      showingFavorites = false;
       render(demoRecipes);
       setStatus("Beispiel-Rezepte für die Demo. Im echten Konto erstellt Gemini individuelle Vorschläge.", "success");
       return;
@@ -175,6 +216,9 @@
       const { data, error } = await db.functions.invoke("recipe-suggestions", { body: {} });
       if (error) throw error;
       if (!data?.ok || !Array.isArray(data.recipes)) throw new Error(data?.error || "Keine Rezeptideen erhalten.");
+      showingFavorites = false;
+      const allButton = document.querySelector('[data-recipe-filter="all"]');
+      if (allButton) { document.querySelectorAll(".recipe-filter").forEach(item => item.classList.toggle("is-active", item === allButton)); }
       render(data.recipes);
       setStatus(data.recipes.length + " Rezeptideen passend zu deinem Lager.", "success");
     } catch (error) {

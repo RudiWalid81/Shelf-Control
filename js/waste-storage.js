@@ -38,12 +38,20 @@
             pasta: '<path d="M12 13c4-5 8 5 12 0s8 5 12 0M12 21c4-5 8 5 12 0s8 5 12 0M12 29c4-5 8 5 12 0s8 5 12 0M12 37c4-5 8 5 12 0s8 5 12 0" fill="none" stroke="#B99053" stroke-width="3" stroke-linecap="round"/>',
             drink: '<path d="M16 8h16l-2 32H18z" fill="#DCE5D6" stroke="#71836B" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 25h12l-1 12H19z" fill="#B4C49E"/><path d="M22 8l5-5h7" fill="none" stroke="#71836B" stroke-width="2" stroke-linecap="round"/><path d="M22 15h8" stroke="#FFFCF5" stroke-width="2" stroke-linecap="round"/>',
             frozen: '<path d="M24 5v38M8 14l32 20M8 34l32-20M18 9l6 6 6-6M18 39l6-6 6 6M5 22l8-1-2-8M43 26l-8 1 2 8M5 26l8 1-2 8M43 22l-8-1 2-8" fill="none" stroke="#789BA2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+            chips: '<path d="M10 15 34 9l5 25-24 6z" fill="#E7C77F" stroke="#98794A" stroke-width="1.8" stroke-linejoin="round"/><path d="m15 19 18-4M17 25l18-4M18 31l18-4" stroke="#B68A45" stroke-width="2.2" stroke-linecap="round"/><path d="m21 13 3-5 5 3" fill="none" stroke="#98794A" stroke-width="1.8"/>',
+            oil: '<path d="M19 5h10v7l5 5v23H14V17l5-5z" fill="#D9D5A1" stroke="#8B875B" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 25h18v12H15z" fill="#B6B66C"/><path d="M19 5h10v5H19z" fill="#E9E1C5" stroke="#8B875B" stroke-width="1.4"/>',
+            sauce: '<path d="M18 7h12v6l4 5v22H14V18l4-5z" fill="#C77C55" stroke="#86553E" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 7h12v5H18z" fill="#E9DDC9" stroke="#86553E" stroke-width="1.5"/><path d="M18 26h12" stroke="#F0D8B7" stroke-width="2"/>',
+            can: '<path d="M12 12c0-3 5-5 12-5s12 2 12 5v24c0 3-5 5-12 5s-12-2-12-5z" fill="#D7D9D2" stroke="#7D837C" stroke-width="1.8"/><ellipse cx="24" cy="12" rx="12" ry="5" fill="#ECEDE8" stroke="#7D837C" stroke-width="1.5"/><path d="M14 24h20v8H14z" fill="#9FAE9D"/>',
             pizza: '<path d="M8 11c10-5 22-5 32 0L25 41z" fill="#D9B77D" stroke="#8C704E" stroke-width="1.9" stroke-linejoin="round"/><path d="M11 13c9-4 18-4 27 0L25 35z" fill="#B97858" stroke="#A16D4C" stroke-width="1.2" stroke-linejoin="round"/><circle cx="22" cy="17" r="2.5" fill="#E4C58C"/><circle cx="30" cy="19" r="2.2" fill="#E4C58C"/><circle cx="25" cy="26" r="2.4" fill="#E4C58C"/><path d="M15 13l2 2M29 12l2 2" stroke="#78845D" stroke-width="1.8" stroke-linecap="round"/>',
             meal: '<path d="M7 25c0-10 7-17 17-17s17 7 17 17" fill="#C58D68" stroke="#89664F" stroke-width="1.8"/><path d="M7 25h34c0 10-7 16-17 16S7 35 7 25z" fill="#E9DDC9" stroke="#89664F" stroke-width="1.8"/><path d="M16 25c2-5 5-5 8 0 3-5 6-5 8 0" fill="none" stroke="#84906B" stroke-width="2" stroke-linecap="round"/>',
             generic: '<path d="M8 19h32l-3 21H11z" fill="#E5DDCF" stroke="#8B7B66" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 19c0-7 5-12 12-12s12 5 12 12" fill="#F3EDE2" stroke="#8B7B66" stroke-width="1.8"/><path d="M18 27h12M20 32h8" stroke="#AD987B" stroke-width="2" stroke-linecap="round"/>'
         };
         let key = "generic";
-        if (/pizza/.test(value)) key = "pizza";
+        if (/chip|snack|knabber|cracker|popcorn/.test(value)) key = "chips";
+        else if (/öl|oel|olive oil|rapsöl|rapsoel/.test(value)) key = "oil";
+        else if (/soße|sosse|sauce|dressing|ketchup|mayonnaise|senf/.test(value)) key = "sauce";
+        else if (/konserve|dose|bohnen|mais|erbsen/.test(value)) key = "can";
+        else if (/pizza/.test(value)) key = "pizza";
         else if (/milch|joghurt|quark|sahne|butter/.test(value)) key = "dairy";
         else if (/käse|kaese/.test(value)) key = "cheese";
         else if (/apfel|birne|banane|obst|beere|orange|zitrone|traube/.test(value)) key = "fruit";
