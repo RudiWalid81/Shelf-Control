@@ -4,6 +4,47 @@
     let events = [];
     let loaded = false;
     const generalSections = ["Oben", "Mitte", "Unten"];
+    // Produktbilder werden anhand der EAN bei Open Food Facts aufgelöst und lokal zwischengespeichert.
+    const imageCacheKey = "shelfProductImageCache";
+    let productImageCache = {};
+    try { productImageCache = JSON.parse(localStorage.getItem(imageCacheKey) || "{}") || {}; } catch (_) { productImageCache = {}; }
+    const allowedProductImage = value => {
+        try {
+            const url = new URL(value);
+            return url.protocol === "https:" && /(^|\\.)openfoodfacts\\.org$/i.test(url.hostname) ? url.href : "";
+        } catch (_) { return ""; }
+    };
+    async function resolveProductImage(barcode) {
+        const code = String(barcode || "").trim();
+        if (!/^\\d{8,14}$/.test(code) || Object.prototype.hasOwnProperty.call(productImageCache, code)) return productImageCache[code] || "";
+        try {
+            const response = await fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=image_front_url,image_url");
+            if (!response.ok) throw new Error("Open Food Facts nicht erreichbar");
+            const data = await response.json();
+            const url = allowedProductImage(data?.product?.image_front_url || data?.product?.image_url || "");
+            productImageCache[code] = url;
+            localStorage.setItem(imageCacheKey, JSON.stringify(productImageCache));
+            return url;
+        } catch (error) {
+            console.warn("Produktbild konnte nicht geladen werden:", error);
+            return "";
+        }
+    }
+    async function hydrateProductImages(root) {
+        const nodes = [...root.querySelectorAll("[data-product-barcode]")];
+        const codes = [...new Set(nodes.map(node => node.dataset.productBarcode).filter(Boolean))];
+        await Promise.all(codes.map(resolveProductImage));
+        nodes.forEach(node => {
+            const url = productImageCache[node.dataset.productBarcode];
+            if (!url) return;
+            const img = node.querySelector(".storage-product-photo");
+            const fallback = node.querySelector(".food-illustration");
+            if (!img) return;
+            img.onload = () => { img.hidden = false; if (fallback) fallback.hidden = true; };
+            img.onerror = () => { img.hidden = true; if (fallback) fallback.hidden = false; };
+            img.src = url;
+        });
+    }
     const sectionsFor = place => {
         const location = storageLocations.find(entry => entry.name === place);
         const configured = Array.isArray(location?.sections) ? location.sections : [];
@@ -185,7 +226,7 @@
             const sections = sectionsFor(place);
             return '<section class="storage-zone ' + (/kühlschrank|kuhlschrank|fridge/i.test(String(place)) ? "storage-zone-fridge" : "") + '"><div class="storage-zone-top"><h3>' + escapeText(place) + '</h3><span>' + inPlace.length + ' Artikel</span></div><div class="storage-shelves">' + sections.map(section => {
                 const list = inPlace.filter(item => sectionForItem(item, place) === section);
-                return '<div class="storage-shelf"><span class="storage-shelf-label">' + escapeText(section) + '</span><div class="storage-shelf-items">' + (list.map(item => '<span class="storage-food"><span class="storage-food-icon" aria-hidden="true">' + iconFor(item) + '</span><span class="storage-food-name">' + escapeText(item.name) + '</span><strong>×' + (Number(item.amount) || 1) + '</strong><select aria-label="Fach für ' + escapeText(item.name) + '" data-item="' + escapeText(item.id) + '">' + sections.map(option => '<option value="' + escapeText(option) + '" ' + (sectionForItem(item, place) === option ? "selected" : "") + '>' + escapeText(option) + '</option>').join("") + '</select></span>').join("") || '<span class="storage-empty">Noch keine Artikel</span>') + '</div></div>';
+                return '<div class="storage-shelf"><span class="storage-shelf-label">' + escapeText(section) + '</span><div class="storage-shelf-items">' + (list.map(item => '<span class="storage-food"><span class="storage-food-icon" data-product-barcode="' + escapeText(item.barcode || "") + '" aria-hidden="true"><img class="storage-product-photo" alt="" loading="lazy" hidden>' + iconFor(item) + '</span><span class="storage-food-name">' + escapeText(item.name) + '</span><strong>×' + (Number(item.amount) || 1) + '</strong><select aria-label="Fach für ' + escapeText(item.name) + '" data-item="' + escapeText(item.id) + '">' + sections.map(option => '<option value="' + escapeText(option) + '" ' + (sectionForItem(item, place) === option ? "selected" : "") + '>' + escapeText(option) + '</option>').join("") + '</select></span>').join("") || '<span class="storage-empty">Noch keine Artikel</span>') + '</div></div>';
             }).join("") + '</div></section>';
         }).join("") + (places.length ? "" : '<p class="storage-empty">Lege zuerst unter „Lagerorte verwalten“ einen Lagerort an.</p>') + '</div>' +
         '<p class="storage-map-hint">Die Bereiche jedes Lagerorts kannst du unter „Lagerorte verwalten“ individuell einrichten. Die 3D-Ansicht nutzt diese Bereiche direkt.</p>';
@@ -193,6 +234,7 @@
             const item = items.find(entry => entry.id === select.dataset.item);
             if (item) await setSection(item, select.value);
         }));
+        hydrateProductImages(root);
         root.dispatchEvent(new CustomEvent("shelf:storage-map-rendered"));
     }
     const originalRender = window.render;
