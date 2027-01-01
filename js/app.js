@@ -818,27 +818,48 @@ function closeScanner() {
 
 function preprocessMHDCanvas(sourceCanvas) {
     const scale = 2;
-    const proc = document.createElement("canvas");
-    proc.width = sourceCanvas.width * scale;
-    proc.height = sourceCanvas.height * scale;
-    const ctx = proc.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(sourceCanvas, 0, 0, proc.width, proc.height);
+    const variants = [];
+    const base = document.createElement("canvas");
+    base.width = Math.round(sourceCanvas.width * scale);
+    base.height = Math.round(sourceCanvas.height * scale);
+    const baseCtx = base.getContext("2d", { willReadFrequently: true });
+    baseCtx.imageSmoothingEnabled = true;
+    baseCtx.drawImage(sourceCanvas, 0, 0, base.width, base.height);
 
-    const imgData = ctx.getImageData(0, 0, proc.width, proc.height);
-    const data = imgData.data;
-    const contrast = 1.45;
-    const intercept = 128 * (1 - contrast);
-
-    for (let i = 0; i < data.length; i += 4) {
-        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        const val = Math.min(255, Math.max(0, gray * contrast + intercept));
-        data[i] = val;
-        data[i + 1] = val;
-        data[i + 2] = val;
+    // Variante 1: Graustufen mit erhöhtem Kontrast.
+    const contrastCanvas = document.createElement("canvas");
+    contrastCanvas.width = base.width;
+    contrastCanvas.height = base.height;
+    const contrastCtx = contrastCanvas.getContext("2d", { willReadFrequently: true });
+    contrastCtx.drawImage(base, 0, 0);
+    const contrastData = contrastCtx.getImageData(0, 0, base.width, base.height);
+    for (let i = 0; i < contrastData.data.length; i += 4) {
+        const gray = 0.299 * contrastData.data[i] + 0.587 * contrastData.data[i + 1] + 0.114 * contrastData.data[i + 2];
+        const value = Math.min(255, Math.max(0, (gray - 128) * 1.65 + 128));
+        contrastData.data[i] = value;
+        contrastData.data[i + 1] = value;
+        contrastData.data[i + 2] = value;
     }
-    ctx.putImageData(imgData, 0, 0);
-    return proc;
+    contrastCtx.putImageData(contrastData, 0, 0);
+    variants.push(contrastCanvas);
+
+    // Variante 2: adaptive einfache Schwelle für schwach gedruckte Datumszeichen.
+    const thresholdCanvas = document.createElement("canvas");
+    thresholdCanvas.width = base.width;
+    thresholdCanvas.height = base.height;
+    const thresholdCtx = thresholdCanvas.getContext("2d", { willReadFrequently: true });
+    thresholdCtx.drawImage(base, 0, 0);
+    const thresholdData = thresholdCtx.getImageData(0, 0, base.width, base.height);
+    for (let i = 0; i < thresholdData.data.length; i += 4) {
+        const gray = 0.299 * thresholdData.data[i] + 0.587 * thresholdData.data[i + 1] + 0.114 * thresholdData.data[i + 2];
+        const value = gray < 172 ? 0 : 255;
+        thresholdData.data[i] = value;
+        thresholdData.data[i + 1] = value;
+        thresholdData.data[i + 2] = value;
+    }
+    thresholdCtx.putImageData(thresholdData, 0, 0);
+    variants.push(thresholdCanvas);
+    return variants;
 }
 
 function isValidCalendarDate(year, month, day) {
@@ -917,7 +938,7 @@ async function recognizeMHD(source) {
     try {
         if (!window.Tesseract) throw new Error("OCR-Bibliothek fehlt.");
 
-        const processedSource = source instanceof HTMLCanvasElement ? preprocessMHDCanvas(source) : source;
+        const sources = source instanceof HTMLCanvasElement ? preprocessMHDCanvas(source) : [source];
         const worker = await Tesseract.createWorker("eng", 1, {
             logger: message => {
                 if (message.status === "recognizing text") {
@@ -926,16 +947,21 @@ async function recognizeMHD(source) {
                 }
             }
         });
-
-        await worker.setParameters({
-            tessedit_char_whitelist: "0123456789./-: "
-        });
-
-        const result = await worker.recognize(processedSource);
-        await worker.terminate();
-
-        const text = result.data.text || "";
-        const date = extractDateFromText(text);
+        let date = null;
+        try {
+            await worker.setParameters({
+                tessedit_char_whitelist: "0123456789./-: ",
+                preserve_interword_spaces: "1",
+                tessedit_pageseg_mode: Tesseract.PSM.SINGLE_LINE
+            });
+            for (let index = 0; index < sources.length && !date; index++) {
+                const result = await worker.recognize(sources[index]);
+                date = extractDateFromText(result.data.text || "");
+                if (!date && scanStatus) scanStatus.textContent = "Bildvariante " + (index + 1) + " geprüft …";
+            }
+        } finally {
+            await worker.terminate();
+        }
         if (date) {
             document.getElementById("date").value = date;
             const formatted = new Date(date + "T00:00:00").toLocaleDateString("de-DE");
