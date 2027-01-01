@@ -285,19 +285,28 @@
         recognition.lang = "de-DE";
         recognition.interimResults = false;
         recognition.continuous = false;
-        recognition.maxAlternatives = 1;
+        recognition.maxAlternatives = 3;
         recognition.onstart = () => {
             listening = true; el("voiceListen").classList.add("is-listening");
-            el("voiceListen").textContent = "Aufnahme läuft …"; say("Ich höre zu. Sprich jetzt deinen Befehl.");
+            el("voiceListen").textContent = "Aufnahme läuft …";
+            el("voiceStatus").textContent = "Ich höre zu – sprich jetzt einen einzelnen Befehl.";
         };
         recognition.onresult = event => {
-            const spoken = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : "";
-            if (spoken) execute(spoken).catch(error => { console.error("Sprachsteuerung:", error); say("Der Befehl konnte nicht ausgeführt werden."); });
+            const alternatives = event.results && event.results[0] ? Array.from(event.results[0]) : [];
+            const spoken = alternatives.map(result => result.transcript || "").find(Boolean) || "";
+            // Mikrofon sofort schließen, bevor die Sprachausgabe beginnt. So hört Shelf Control
+            // nicht seine eigene Antwort und Spracheingabe überlappt nicht mit der Rückmeldung.
+            try { recognition.stop(); } catch (_) {}
+            if (spoken) execute(spoken).catch(error => {
+                console.error("Sprachsteuerung:", error);
+                say("Der Befehl konnte nicht ausgeführt werden. Bitte versuche es noch einmal.");
+            });
+            else say("Ich habe nichts verstanden. Tippe erneut auf Sprechen.");
         };
         recognition.onerror = event => say(event.error === "not-allowed" ? "Mikrofonzugriff verweigert. Bitte erlaube den Zugriff im Browser." : "Spracherkennung fehlgeschlagen: " + event.error);
         recognition.onend = () => {
             listening = false; el("voiceListen").classList.remove("is-listening");
-            el("voiceListen").textContent = "● Erneut sprechen";
+            el("voiceListen").textContent = "Erneut sprechen";
         };
         try { recognition.start(); } catch (error) { say("Das Mikrofon konnte nicht gestartet werden."); }
     }
