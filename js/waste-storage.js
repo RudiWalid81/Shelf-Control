@@ -15,7 +15,7 @@
         } catch (_) { return ""; }
     };
     const normalizeProductText = value => String(value || "").toLocaleLowerCase("de-DE")
-        .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
     const imageFromProduct = product => allowedProductImage(product?.image_front_small_url || product?.image_front_url || product?.image_url || "");
     function saveProductImage(key, url) {
         productImageCache[key] = url;
@@ -26,7 +26,7 @@
         const code = String(barcode || "").trim();
         const name = String(productName || "").trim();
         const maker = String(brand || "").trim();
-        const validCode = /^\\d{8,14}$/.test(code);
+        const validCode = /^\d{8,14}$/.test(code);
         const eanKey = validCode ? "ean:" + code : "";
         if (eanKey && productImageCache[eanKey]) return productImageCache[eanKey];
         if (validCode) {
