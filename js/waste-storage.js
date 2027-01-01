@@ -11,17 +11,17 @@
     const allowedProductImage = value => {
         try {
             const url = new URL(value);
-            return url.protocol === "https:" && /(^|\\.)openfoodfacts\\.org$/i.test(url.hostname) ? url.href : "";
+            return url.protocol === "https:" && /(^|\.)openfoodfacts\.org$/i.test(url.hostname) ? url.href : "";
         } catch (_) { return ""; }
     };
     async function resolveProductImage(barcode) {
         const code = String(barcode || "").trim();
-        if (!/^\\d{8,14}$/.test(code) || Object.prototype.hasOwnProperty.call(productImageCache, code)) return productImageCache[code] || "";
+        if (!/^\d{8,14}$/.test(code) || Object.prototype.hasOwnProperty.call(productImageCache, code)) return productImageCache[code] || "";
         try {
-            const response = await fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=image_front_url,image_url");
+            const response = await fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) + ".json?fields=image_front_small_url,image_front_url,image_url");
             if (!response.ok) throw new Error("Open Food Facts nicht erreichbar");
             const data = await response.json();
-            const url = allowedProductImage(data?.product?.image_front_url || data?.product?.image_url || "");
+            const url = allowedProductImage(data?.product?.image_front_small_url || data?.product?.image_front_url || data?.product?.image_url || "");
             productImageCache[code] = url;
             localStorage.setItem(imageCacheKey, JSON.stringify(productImageCache));
             return url;
