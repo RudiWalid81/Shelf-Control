@@ -2822,3 +2822,8 @@ button.account-settings-trigger:hover {
 .recipe-filter.is-active{background:#5b2638;color:#fff;border-color:#5b2638}
 .recipe-favorite{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px}
 .recipe-favorite[aria-pressed="true"]{background:#f4e7e8;color:#8b344c;border-color:#d8b8c0}
+
+/* EAN-basierte Produktfotos im grafischen Lagerplan */
+.storage-product-photo{width:32px;height:32px;object-fit:contain;border-radius:6px;background:#fff}
+.storage-product-photo[hidden]{display:none}
+.storage-food-icon .food-illustration[hidden]{display:none}
